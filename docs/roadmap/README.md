@@ -8,11 +8,12 @@ Prove generic core locally before introducing enterprise-specific services or an
 - [x] Apache 2.0 license added.
 - [x] Three-repository strategy documented.
 - [x] Architecture and security baseline documented.
-- [x] Executable application skeleton.
+- [x] .NET API skeleton implemented and Release build verified.
+- [ ] Frontend build verification (implementation is present; npm was unavailable in the last environment).
 - [ ] CI.
 
 ## Milestone 1 — Local agent vertical slice
-- [x] React + TypeScript + Vite frontend.
+- [ ] React + TypeScript + Vite frontend build verification (implementation is present).
 - [x] .NET 10 Web API.
 - [x] Provider-neutral model interface with local mock implementation.
 - [x] Agent orchestration abstraction.

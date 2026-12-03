@@ -49,7 +49,7 @@ See [System Architecture](docs/architecture/system-overview.md).
 | Area | Direction | Portability rule |
 |---|---|---|
 | Frontend | React + TypeScript + Vite | Consumes versioned contracts |
-| Backend | .NET 8 Web API | Core avoids cloud SDK dependencies |
+| Backend | .NET 10 Web API | Core avoids cloud SDK dependencies |
 | Agent orchestration | Semantic Kernel behind an abstraction | Replaceable orchestration adapter |
 | Tool connectivity | Independent MCP integration layer | Explicit allowlisted capabilities |
 | GenUI | Custom schema-driven renderer | Validated component registry; no generated executable code |

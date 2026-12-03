@@ -2,7 +2,7 @@
 
 A provider-neutral, extensible foundation for secure AI agent applications and ecosystems. Designed to run locally and self-hosted first, while keeping enterprise integrations composable and optional.
 
-> **Status:** Minimal executable development shell with a React frontend, .NET API, and provider-neutral orchestration backed by a local mock model. MCP, tool execution, authorization, and GenUI capabilities remain planned.
+> **Status:** Minimal executable development shell with a React frontend, .NET API, and provider-neutral orchestration backed by a local mock model. An optional Semantic Kernel chat completion adapter and focused tests are implemented; package restore and verification remain pending. MCP, tool execution, authorization, and GenUI capabilities remain planned.
 
 ## Goals
 
@@ -57,7 +57,7 @@ See [System Architecture](docs/architecture/system-overview.md).
 | Storage | Provider-neutral interfaces | Local implementation for development |
 | Enterprise | Optional adapters | Not required for generic core |
 
-These are design decisions, not assertions that the features are already implemented.
+The API uses the mock provider by default. The optional Semantic Kernel adapter consumes a host-registered chat completion service; this repository does not include a vendor connector. See [Development Setup](docs/development/setup.md).
 
 ## Three-repository strategy
 

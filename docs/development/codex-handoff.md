@@ -27,7 +27,7 @@ See [README](../../README.md), [architecture](../architecture/system-overview.md
 
 - `main` is the stable baseline.
 - `develop` is the integration branch. It was initialized from `main`; documentation conventions were committed to `develop`.
-- Current work is on `feature/solution-skeleton`. At the last check it was 29 commits ahead of `develop`, based on `b7c75d5b2694a0f53753fd5d8b0db3ea8c01e376`, with recorded head `77fe32367ac58fbdd728fb5f8962cd2acca56e8f`. Recheck branch state before acting; do not reset or force-push newer work.
+- Current work is on `feature/solution-skeleton`. It was based on `develop` at `b7c75d5b2694a0f53753fd5d8b0db3ea8c01e376`. The feature branch has advanced since that base; always inspect its current head and compare it with `develop` before acting. Do not reset or force-push newer work.
 - Draft PR #1 was closed without merging. The user explicitly said not to work through PRs for now.
 - Continue to commit directly to `feature/solution-skeleton`. Do not create/reopen/update PRs, merge into `develop`, or commit to `main` unless the user later instructs otherwise.
 - Use Conventional Commit types: `feat`, `fix`, `security`, `docs`, `refactor`, `test`, `chore`, and `build`.

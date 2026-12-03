@@ -11,6 +11,7 @@ ADRs capture consequential choices and their context. Supersede accepted decisio
 | [0005](0005-security-by-default.md) | Security-by-default baseline | Accepted |
 | [0006](0006-initial-technology-direction.md) | Initial technology direction | Partially superseded |
 | [0007](0007-upgrade-to-dotnet-10.md) | Upgrade backend to .NET 10 LTS | Accepted |
+| [0008](0008-tool-registry-and-execution-boundary.md) | Define the tool registry and execution boundary | Accepted |
 
 ## ADR template
 

@@ -1,6 +1,6 @@
 # ADR-0006: Initial technology direction
 
-- Status: Accepted; validate package support during implementation
+- Status: Superseded for the backend framework target by [ADR-0007](0007-upgrade-to-dotnet-10.md); remaining decisions stay accepted
 - Date: 2026-12-03
 
 ## Context
@@ -8,7 +8,7 @@ The project needs a maintainable full-stack foundation aligned with existing .NE
 
 ## Decision
 - Frontend: React + TypeScript + Vite.
-- Backend: .NET 8 Web API.
+- Backend: .NET 8 Web API (superseded by ADR-0007).
 - Agent orchestration: Semantic Kernel behind an internal abstraction.
 - MCP: independent integration boundary.
 - GenUI: custom schema-driven renderer.

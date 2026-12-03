@@ -2,6 +2,7 @@ using AgentPlatform.Api.Models;
 using Microsoft.SemanticKernel;
 using Microsoft.SemanticKernel.ChatCompletion;
 using Moq;
+using Xunit;
 
 namespace AgentPlatform.Api.Tests.Models;
 

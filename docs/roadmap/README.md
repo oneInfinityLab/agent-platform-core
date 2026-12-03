@@ -18,7 +18,7 @@ Prove generic core locally before introducing enterprise-specific services or an
 - [x] Provider-neutral model interface with local mock implementation.
 - [x] Agent orchestration abstraction.
 - [x] Semantic Kernel chat completion adapter implemented behind `IModelProvider`; build and test verification pending.
-- [ ] Explicit tool registry and first read-only tool.
+- [ ] Explicit tool registry and first read-only tool (registry and execution boundaries are defined in ADR-0008; implementation is pending).
 - [ ] MCP client integration proof of concept.
 - [ ] Versioned GenUI schema and custom renderer.
 - [ ] Contract, unit, integration, and security tests (focused adapter tests are present but not yet run).

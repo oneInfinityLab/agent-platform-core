@@ -60,8 +60,9 @@ Relevant code is under src/AgentPlatform.Api/; frontend files are under web/; te
 ## Latest handoff state
 
 - Branch: `feature/solution-skeleton`.
+- Pre-task verified HEAD: `488b2b79b9f6c0ecd4c18ded83ce25ae2e2a0760` (`docs: add long-term platform architecture diagram`); the SHA recorded in the pasted request differs by a few characters.
 - Latest verified source/security baseline before this documentation-only change: `516787b80166f7e75cd83ddb623177a22c6f0686` (`security: harden trusted identity and network boundaries`). The current diagram/handoff commit is `docs: add long-term platform architecture diagram`; use `git log -1` for its full hash.
-- This task began with two unpushed feature commits. Push the architecture documentation commit and prior feature commits only after verification; do not force-push.
+- At task start the branch matched `origin/feature/solution-skeleton`. This documentation proposal is intentionally not pushed.
 
 ## Remaining security limitations
 
@@ -72,9 +73,16 @@ Relevant code is under src/AgentPlatform.Api/; frontend files are under web/; te
 - Tool execution and MCP execution are disabled. GenUI rendering and persistence are also not implemented.
 - Do not claim production readiness.
 
+## Milestone 1C-A architecture proposal
+
+- Proposed ADR-0010 recommends replacing the raw-token `IRequestIdentityValidator` and `RequestAuthenticationMiddleware` production path with ASP.NET Core standard authentication/authorization middleware and the standard JWT Bearer handler backed by fixed OIDC discovery configuration.
+- Preserve provider-neutral application identity, authorization, and ownership contracts. A narrow HTTP-boundary mapper consumes only an authenticated principal; no provider-specific claims or framework identity objects flow into the application layer.
+- The design specifies strict issuer/audience/signature/lifetime/algorithm checks, issuer-scoped tenant and permission mapping, JWKS rotation, fail-closed configuration, logging constraints, revocation limitations, and an ephemeral-key/local-metadata test matrix.
+- ADR-0010 is Proposed and requires architectural review. No JWT code, NuGet package, authentication scheme, or token acceptance was added. Reject-all and loopback behavior remain active.
+
 ## Next recommended milestone
 
-Milestone 1C: design and implement a replaceable OIDC/JWT authentication adapter behind the existing provider-neutral validation boundary. Select issuer, audience, signature/key-rotation, expiry, permission mapping, tenant mapping, and revocation behavior through a separate reviewed design. Keep the reject-all fallback and loopback protection until a trusted adapter and its security tests are verified. Do not make Entra ID mandatory.
+Review and resolve ADR-0010 deferred decisions before implementing Milestone 1C. After approval, implement the standard OIDC/JWT adapter, validated readiness proof, claim mapping, and local HTTP security tests incrementally. Keep reject-all and loopback defaults until the implementation and pre-listener binding tests pass. Do not make Entra ID mandatory.
 ## Current environment and validation
 
 - The actual repository checkout is open in VS Code; verify its path before future work.
@@ -88,7 +96,7 @@ Milestone 1C: design and implement a replaceable OIDC/JWT authentication adapter
 
 ## Next work
 
-1. Milestone 1C: design a replaceable OIDC/JWT adapter and permission/tenant lifecycle; no production validator is implemented yet.
+1. Review and resolve ADR-0010 decisions before implementing the Milestone 1C OIDC/JWT adapter; no production validator is implemented.
 2. Add authorization audit contracts and operational request limits before any tool executor.
 3. Add MCP only at the tool integration boundary. Treat discovery as untrusted metadata until explicitly approved and registered.
 4. Implement the custom schema-driven GenUI contract and renderer after the request flow is stable.

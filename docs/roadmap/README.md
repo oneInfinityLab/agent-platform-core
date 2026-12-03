@@ -27,6 +27,7 @@ Prove generic core locally before introducing enterprise-specific services or an
 **Exit criterion:** a developer can run locally, submit a request, invoke an explicitly registered read-only tool, and render a validated structured response without Azure or OpenUI.
 
 ## Milestone 2 — Security and extensibility
+- [ ] Milestone 1C: OIDC/JWT authentication implementation (architecture proposed in ADR-0010; implementation pending review and approval). Reject-all and loopback defaults remain active.
 - [x] Middleware-only identity creation with restricted `AuthenticatedIdentity` construction; default validator rejects all credentials (no production identity provider or JWT validation is configured).
 - [x] Deny-by-default operation authorization with owner/tenant lookup from the in-memory `IResourceOwnershipLookup`.
 - [x] Kestrel HTTP tests for 401/403, body spoofing, cross-user/tenant denial, protected mock behavior, and log redaction.

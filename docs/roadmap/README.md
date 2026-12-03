@@ -8,8 +8,8 @@ Prove generic core locally before introducing enterprise-specific services or an
 - [x] Apache 2.0 license added.
 - [x] Three-repository strategy documented.
 - [x] Architecture and security baseline documented.
-- [x] .NET API skeleton implemented and Release build verified.
-- [ ] Frontend build verification (implementation is present; npm was unavailable in the last environment).
+- [x] .NET API skeleton implemented and Release build verified before the optional Semantic Kernel dependency was added.
+- [ ] Frontend build verification (implementation is present; npm is unavailable in the current environment).
 - [ ] CI.
 
 ## Milestone 1 — Local agent vertical slice
@@ -17,11 +17,11 @@ Prove generic core locally before introducing enterprise-specific services or an
 - [x] .NET 10 Web API.
 - [x] Provider-neutral model interface with local mock implementation.
 - [x] Agent orchestration abstraction.
-- [ ] Semantic Kernel adapter behind the abstraction.
+- [x] Semantic Kernel chat completion adapter implemented behind `IModelProvider`; build and test verification pending.
 - [ ] Explicit tool registry and first read-only tool.
 - [ ] MCP client integration proof of concept.
 - [ ] Versioned GenUI schema and custom renderer.
-- [ ] Contract, unit, integration, and security tests.
+- [ ] Contract, unit, integration, and security tests (focused adapter tests are present but not yet run).
 
 **Exit criterion:** a developer can run locally, submit a request, invoke an explicitly registered read-only tool, and render a validated structured response without Azure or OpenUI.
 

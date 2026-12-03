@@ -11,6 +11,12 @@ Thank you for contributing to Agent Platform Core.
 5. Add tests for authorization boundaries, validation, and failure paths.
 6. Preserve compatibility for published contracts or document deliberate version changes.
 
+## Branching and commits
+
+Use `develop` as the integration branch. Create short-lived branches from the latest `develop` using `feature/<short-description>`, `bugfix/<short-description>`, `security/<short-description>`, `docs/<short-description>`, or `chore/<short-description>`. Open pull requests to `develop`; promote release-ready changes to `main` through a reviewed pull request. Do not commit ordinary development work directly to `main`.
+
+Use Conventional Commit messages with one of these types: `feat`, `fix`, `security`, `docs`, `refactor`, `test`, `chore`, or `build`. See [Branching and commit conventions](docs/development/branching-and-commits.md) for naming rules and examples.
+
 ## Before opening a pull request
 
 - Read the [system architecture](docs/architecture/system-overview.md).

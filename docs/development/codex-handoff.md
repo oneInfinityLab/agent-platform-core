@@ -51,7 +51,7 @@ Relevant code is under src/AgentPlatform.Api/; frontend files are under web/; te
 - The actual repository checkout is open in VS Code; verify its path before future work.
 - .NET SDK 10.0.404 is available.
 - dotnet build src/AgentPlatform.Api/AgentPlatform.Api.csproj --configuration Release passed with 0 warnings and 0 errors.
-- dotnet test tests/AgentPlatform.Api.Tests/AgentPlatform.Api.Tests.csproj --configuration Release passed: 11 passed, 0 failed.
+- dotnet test tests/AgentPlatform.Api.Tests/AgentPlatform.Api.Tests.csproj --configuration Release passed: 12 passed, 0 failed.
 - Node.js and npm are not installed, so the frontend build is pending.
 - Preserve user-owned untracked files; do not add them unless the user asks.
 - The normal sandboxed build initially failed to write under obj and reach NuGet. The authorized build/test commands completed when run with repository write and network access. Recheck current conditions.

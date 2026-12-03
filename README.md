@@ -2,7 +2,7 @@
 
 A provider-neutral, extensible foundation for secure AI agent applications and ecosystems. Designed to run locally and self-hosted first, while keeping enterprise integrations composable and optional.
 
-> **Status:** Development shell with a React frontend, .NET API, and provider-neutral orchestration backed by a local mock model. An optional Semantic Kernel chat completion adapter, immutable tool metadata registry, constrained input validation, and a deny-by-default trusted identity/authorization boundary are implemented. The default identity validator rejects all credentials; no production identity provider is configured. Tool execution, MCP execution, and GenUI are not implemented.
+> **Status:** Development shell with a React frontend, .NET API, and provider-neutral orchestration backed by a local mock model. An optional Semantic Kernel chat completion adapter, immutable tool metadata registry, constrained input validation, and a deny-by-default trusted identity/authorization boundary are implemented. The default identity validator rejects all credentials; no production identity provider or JWT validation is configured. The API rejects agent requests without a trusted identity. Resource ownership uses a synthetic in-memory lookup. Tool execution, MCP execution, and GenUI are not implemented. Reverse-proxy support is out of scope.
 
 ## Goals
 

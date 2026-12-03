@@ -2,7 +2,7 @@
 
 ## Current status
 
-The repository contains a minimal React + TypeScript + Vite frontend and a .NET 10 API with a health endpoint and mock-backed agent request flow. An optional Semantic Kernel chat completion adapter implements the provider-neutral model contract. The API still uses the mock provider by default; no provider connector, authentication, tool execution, MCP integration, persistence, or schema-driven GenUI is included.
+The repository contains a minimal React + TypeScript + Vite frontend and a .NET 10 API with a health endpoint and mock-backed agent response flow. The API uses the mock model provider by default, but its reject-all identity validator returns 401 for every agent response request. No bearer token is accepted until a trusted validator is deliberately registered. There is no production identity provider, tool execution, MCP execution, persistence, or schema-driven GenUI.
 
 ## Prerequisites
 
@@ -27,17 +27,17 @@ npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite. The frontend proxies `/api` requests to the API at `http://localhost:5080`; the status indicator should report whether the health endpoint responds.
+Open the local URL printed by Vite. The Vite development server proxies `/api` requests to the API at `http://localhost:5080`; this local development proxy is not production reverse-proxy support. The status indicator should report whether the public health endpoint responds.
 
-Submit a message to the local mock provider:
+The following request demonstrates the current fail-closed behavior; it returns `401 Unauthorized` because the sample host rejects every credential:
 
 ```sh
-curl -X POST http://localhost:5080/api/agent/responses \
+curl -i -X POST http://localhost:5080/api/agent/responses \
   -H "Content-Type: application/json" \
   -d '{"message":"Hello from the local shell"}'
 ```
 
-The endpoint validates non-empty messages up to 4,000 characters and returns a mock response. It has no authentication or tool execution; keep the API bound to localhost and use synthetic content.
+The request body is validated, but it will not reach the model provider without a trusted identity carrying the `agent:respond` permission. A test-only validator exercises the authorized mock response path in the HTTP integration suite. Keep the API bound to loopback and use synthetic content.
 
 Build the frontend with:
 
@@ -51,6 +51,11 @@ Run backend tests with:
 ```sh
 dotnet test tests/AgentPlatform.Api.Tests/AgentPlatform.Api.Tests.csproj --configuration Release
 ```
+
+
+## Network boundary and reverse proxies
+
+The API enforces loopback-only listening while the reject-all validator is active. This limits the process listener; it is not a complete network security boundary. A same-host reverse proxy can expose a loopback service through its own external listener. Reverse-proxy integration and forwarded-header handling are out of scope and unsupported here. Do not publish the sample API through a proxy, container port mapping, or other public ingress. `X-Forwarded-*` headers do not establish identity and are not consumed by the API.
 
 ## Semantic Kernel adapter
 

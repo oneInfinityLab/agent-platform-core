@@ -1,14 +1,19 @@
 namespace AgentPlatform.Api.Security;
 
-/// <summary>Validates credentials and returns identity data trusted by the server.</summary>
+/// <summary>Returns claims only when the supplied bearer credential passes the configured validation policy.</summary>
 public interface IRequestIdentityValidator
 {
-    ValueTask<AuthenticatedIdentity?> ValidateBearerTokenAsync(string token, CancellationToken cancellationToken);
+    ValueTask<ValidatedIdentityData?> ValidateBearerTokenAsync(string token, CancellationToken cancellationToken);
 }
 
-/// <summary>Safe default until a real trusted identity adapter is configured.</summary>
+/// <summary>Marker for a validator that authenticates credentials. The reject-all fallback must not implement this.</summary>
+public interface ITrustedRequestIdentityValidator : IRequestIdentityValidator
+{
+}
+
+/// <summary>Safe default until a trusted authentication adapter is configured.</summary>
 public sealed class RejectAllRequestIdentityValidator : IRequestIdentityValidator
 {
-    public ValueTask<AuthenticatedIdentity?> ValidateBearerTokenAsync(string token, CancellationToken cancellationToken) =>
-        ValueTask.FromResult<AuthenticatedIdentity?>(null);
+    public ValueTask<ValidatedIdentityData?> ValidateBearerTokenAsync(string token, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<ValidatedIdentityData?>(null);
 }

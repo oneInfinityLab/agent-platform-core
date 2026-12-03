@@ -10,7 +10,11 @@ public sealed class AgentOrchestrator(IModelProvider modelProvider, IApplication
         AuthenticatedIdentity? identity,
         CancellationToken cancellationToken)
     {
-        if (!await authorizer.IsAuthorizedAsync(identity, "agent:respond", cancellationToken: cancellationToken))
+        ResourceReference? resource = string.IsNullOrWhiteSpace(request.ResourceId)
+            ? null
+            : new ResourceReference("agent-context", request.ResourceId);
+
+        if (!await authorizer.IsAuthorizedAsync(identity, "agent:respond", resource, cancellationToken))
         {
             throw new UnauthorizedAccessException("The identity is not authorized to perform this operation.");
         }

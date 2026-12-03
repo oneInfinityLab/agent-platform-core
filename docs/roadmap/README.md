@@ -27,11 +27,11 @@ Prove generic core locally before introducing enterprise-specific services or an
 **Exit criterion:** a developer can run locally, submit a request, invoke an explicitly registered read-only tool, and render a validated structured response without Azure or OpenUI.
 
 ## Milestone 2 — Security and extensibility
-- [x] Provider-neutral trusted identity context and validator boundary; default validator rejects all credentials (no production identity provider is configured).
-- [x] Deny-by-default operation authorization and user/tenant resource scoping.
-- [x] Cross-user/resource authorization and identity-spoofing tests.
+- [x] Middleware-only identity creation with restricted `AuthenticatedIdentity` construction; default validator rejects all credentials (no production identity provider or JWT validation is configured).
+- [x] Deny-by-default operation authorization with owner/tenant lookup from the in-memory `IResourceOwnershipLookup`.
+- [x] Kestrel HTTP tests for 401/403, body spoofing, cross-user/tenant denial, protected mock behavior, and log redaction.
 - [ ] Prompt-injection and tool-abuse tests.
-- [x] Loopback-only binding enforced by application configuration while trusted authentication is absent.
+- [x] Loopback binding enforced from registered trusted-validator and authorizer capabilities; unsafe configuration paths fail closed while reject-all is active. Reverse-proxy support is out of scope.
 - [ ] Rate limits, timeouts, bounded tool loops, and request limits.
 - [ ] Redacted audit/telemetry contracts.
 - [ ] Dependency scanning, secret scanning, SBOM workflow.

@@ -42,9 +42,10 @@ See docs/development/branching-and-commits.md and CONTRIBUTING.md.
 - Optional SemanticKernelModelProvider adapts a host-registered IChatCompletionService to IModelProvider; the sample API keeps the mock provider by default.
 - Immutable ToolRegistry metadata and a constrained JSON Schema profile for input validation. It rejects duplicate tool ids and schema/input keys, undeclared and missing arguments, wrong types, out-of-range values, oversized input, and oversized arrays.
 - No tool executor or invocation endpoint exists. Registry discovery and model selection do not authorize execution.
-- RequestAuthenticationMiddleware establishes a provider-neutral identity only through IRequestIdentityValidator; the shipped validator rejects every credential. The agent endpoint returns 401 without a trusted identity; AgentOrchestrator rechecks agent:respond and returns 403 through the endpoint when denied.
-- DenyByDefaultApplicationAuthorizer rejects missing permissions and mismatched resource owner or tenant. The API enforces loopback binding by default and rejects unsafe bindings unless a trusted adapter is explicitly wired; a configuration flag alone does not bypass this policy.
-- Focused adapter and registry tests passed before the security milestone: 12 total. Current security milestone suite: 26 tests passed after implementation.
+- RequestAuthenticationMiddleware establishes application identity only from validator-approved claims; AuthenticatedIdentity has an internal constructor. The shipped validator rejects every credential; JWT validation and production identity providers are not implemented. The HTTP route and AgentOrchestrator both require agent:respond before model invocation.
+- DenyByDefaultApplicationAuthorizer resolves owner and tenant through IResourceOwnershipLookup (immutable in-memory implementation) before resource authorization. Requests supply only resource IDs, never owner or tenant data.
+- External binding readiness is derived from the effective trusted validator, trusted authorizer, and required route services. No configuration-only or Boolean bypass exists. The sample remains loopback-only and does not support reverse proxies or forwarded headers.
+- Focused adapter and registry tests passed before the security milestone: 12 total. Current security milestone suite: 36 tests passed after implementation.
 
 Relevant code is under src/AgentPlatform.Api/; frontend files are under web/; tests are under tests/AgentPlatform.Api.Tests/.
 
@@ -53,7 +54,7 @@ Relevant code is under src/AgentPlatform.Api/; frontend files are under web/; te
 - The actual repository checkout is open in VS Code; verify its path before future work.
 - .NET SDK 10.0.404 is available.
 - `dotnet build src/AgentPlatform.Api/AgentPlatform.Api.csproj --configuration Release` passed: 0 warnings, 0 errors.
-- `dotnet test tests/AgentPlatform.Api.Tests/AgentPlatform.Api.Tests.csproj --configuration Release` passed: 26 passed, 0 failed, 0 skipped.
+- `dotnet test tests/AgentPlatform.Api.Tests/AgentPlatform.Api.Tests.csproj --configuration Release` passed: 36 passed, 0 failed, 0 skipped.
 - Node.js and npm are not installed, so the frontend build is pending.
 - Preserve user-owned untracked files; do not add them unless the user asks.
 - The normal sandboxed build initially failed to write under obj and reach NuGet. The authorized build/test commands completed when run with repository write and network access. Recheck current conditions.
@@ -61,7 +62,7 @@ Relevant code is under src/AgentPlatform.Api/; frontend files are under web/; te
 
 ## Next work
 
-1. Select and review a production identity adapter and permission/tenant lifecycle. Until then, the default validator rejects all credentials and the API remains loopback-only.
+1. Keep the host fail-closed until a separately designed identity adapter and permission/tenant lifecycle are explicitly approved. No JWT or production identity integration is included.
 2. Add authorization audit contracts and operational request limits before any tool executor.
 3. Add MCP only at the tool integration boundary. Treat discovery as untrusted metadata until explicitly approved and registered.
 4. Implement the custom schema-driven GenUI contract and renderer after the request flow is stable.

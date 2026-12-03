@@ -4,20 +4,21 @@
 
 ## Context
 
-The API had no authentication or authorization boundary. Tool metadata and argument validation do not establish who is calling or whether a requested operation is permitted. The API must remain provider-neutral, and no production identity provider has been selected. Until a trusted server-side authentication adapter exists, the sample service must fail closed and remain reachable only through loopback.
+The API needs a provider-neutral authentication boundary without selecting a production identity provider. The current sample must reject all credentials and remain loopback-only. The previous Boolean network-readiness override did not prove that a trusted validator or authorization-enforced route was registered. Resource ownership must come from application storage, and identity objects must only be established after trusted validation.
 
 ## Decision
 
-- Establish a request-scoped, provider-neutral `AuthenticatedIdentity` only from an `IRequestIdentityValidator` processing a bearer credential in server middleware. Request payload fields never establish identity, tenant, role, or permission.
-- Ship a reject-all validator as the default. A future identity provider must be explicitly integrated behind the interface and grant only validated permissions.
-- Require `IApplicationAuthorizer` to approve the `agent:respond` operation inside the orchestration service, before calling a model provider. The policy denies missing identities, missing permissions, owner mismatches, and tenant mismatches. Resource-aware application operations must pass explicit resource scope to this boundary.
-- Enforce loopback binding while no trusted adapter is configured. Unspecified binding is explicitly set to `127.0.0.1`; wildcard, external, ports-only, and incomplete Kestrel endpoint configurations fail startup. A configuration flag alone cannot authorize external binding.
-- Keep tool execution and MCP execution disabled. Their future operation boundaries must use server-side authorization independently of UI visibility or tool discovery.
-- Do not select or require Azure Entra ID or another production identity provider in this decision.
+- `IRequestIdentityValidator` returns validated identity data only after it accepts a bearer credential. `RejectAllRequestIdentityValidator` is the default and rejects every credential. No JWT validation, Entra ID, or other production identity provider is implemented by this decision.
+- `AuthenticatedIdentity` has no public constructor. The request authentication middleware is the only application boundary that turns validator-approved claims into an application identity. Request JSON fields cannot create user, tenant, or permission claims.
+- External binding readiness is derived from registered service capabilities: the effective identity validator must implement `ITrustedRequestIdentityValidator`, the effective authorizer must implement `ITrustedApplicationAuthorizer`, and the authentication middleware, context accessor, and orchestrator services must be registered. Without that pipeline, all configured `urls`, host URLs, port-only settings, and Kestrel endpoints must be loopback; absent binding configuration defaults to `127.0.0.1`. A configuration flag or forwarded header is not authentication.
+- Resource authorization accepts a resource identifier from the request (the resource type is selected by application code). `IResourceOwnershipLookup` resolves owner and tenant from trusted application storage before the authorizer evaluates scope. The current implementation is an immutable in-memory store for local use and tests.
+- The HTTP handler rejects missing identity and checks `agent:respond` and optional resource scope before invoking the orchestrator. The orchestration service independently repeats authorization before invoking the model provider.
+- The sample host has no reverse-proxy or forwarded-header support. Loopback binding protects only the API listener; a same-host proxy or public ingress can expose it and must not be used with this sample.
+- Tool and MCP execution remain disabled. Future execution paths must independently pass server-side authorization.
 
 ## Consequences
 
-- The sample agent endpoint returns unauthorized with the default validator. Local development remains bound to loopback.
-- A host that integrates trusted authentication must deliberately wire its validator and make an explicit deployment decision before allowing non-loopback binding.
-- The current permission and owner/tenant policy is a minimal application boundary, not a complete enterprise authorization system. Production identity, policy administration, revocation, auditing, and deployment review remain future work.
-- Tests cover unauthenticated and unauthorized requests at the policy/middleware boundary, resource scope, payload spoofing resistance, and unsafe binding.
+- Without an explicitly registered trusted validator, the agent response route always returns 401 and the API remains loopback-only. The health route remains public and contains only health status.
+- HTTP integration tests exercise the Kestrel pipeline, authentication outcomes, body spoofing, authoritative resource lookup, model invocation behavior, binding configuration paths, and log redaction. Invalid validator exceptions are converted to unauthenticated requests without logging exception details.
+- The in-memory ownership store is not persistence and must be replaced with an authoritative data source before using real resources.
+- JWT signature, expiry, issuer, and audience validation, identity lifecycle/revocation, audit, operational network controls, and independent security review remain future work.

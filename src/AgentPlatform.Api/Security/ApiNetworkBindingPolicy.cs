@@ -1,4 +1,6 @@
 using System.Net;
+using AgentPlatform.Api.Agents;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace AgentPlatform.Api.Security;
 
@@ -6,56 +8,63 @@ public static class ApiNetworkBindingPolicy
 {
     public const string DefaultLoopbackUrl = "http://127.0.0.1:5080";
 
-    public static void ValidateAndConfigure(IWebHostBuilder webHost, IConfiguration configuration, bool trustedAuthenticationConfigured = false)
+    public static void ValidateAndConfigure(
+        IWebHostBuilder webHost,
+        IConfiguration configuration,
+        IServiceCollection services)
     {
-        var urls = configuration["urls"];
-        var hostUrls = webHost.GetSetting(WebHostDefaults.ServerUrlsKey);
+        if (HasTrustedAuthenticationPipeline(services)) return;
+
+        var urls = new List<string>();
+        AddUrls(urls, configuration["urls"]);
+        AddUrls(urls, webHost.GetSetting(WebHostDefaults.ServerUrlsKey));
+        AddUrls(urls, configuration["http_ports"]);
+        AddUrls(urls, configuration["https_ports"]);
+        AddUrls(urls, webHost.GetSetting("http_ports"));
+        AddUrls(urls, webHost.GetSetting("https_ports"));
+
         var endpoints = configuration.GetSection("Kestrel:Endpoints").GetChildren().ToArray();
-        var portsOnly = !string.IsNullOrWhiteSpace(configuration["http_ports"]) ||
-                        !string.IsNullOrWhiteSpace(configuration["https_ports"]);
-
-        if (!trustedAuthenticationConfigured)
+        if (endpoints.Any(endpoint => string.IsNullOrWhiteSpace(endpoint["Url"])))
         {
-            if (portsOnly || endpoints.Any(endpoint => string.IsNullOrWhiteSpace(endpoint["Url"])))
-            {
-                throw new InvalidOperationException("Unsafe network binding is not allowed while authentication is disabled. Configure a loopback URL or a trusted authentication adapter.");
-            }
-
-            var configuredUrls = new List<string>();
-            AddUrls(configuredUrls, urls);
-            AddUrls(configuredUrls, hostUrls);
-            configuredUrls.AddRange(endpoints.Select(endpoint => endpoint["Url"]!));
-
-            if (configuredUrls.Any(url => !IsLoopbackUrl(url)))
-            {
-                throw new InvalidOperationException("Unsafe network binding is not allowed while authentication is disabled. Bind the API to localhost, 127.0.0.1, or ::1.");
-            }
-
-            if (configuredUrls.Count == 0)
-            {
-                webHost.UseUrls(DefaultLoopbackUrl);
-            }
+            throw new InvalidOperationException("A Kestrel endpoint must declare a loopback URL while trusted authentication is unavailable.");
         }
+
+        urls.AddRange(endpoints.Select(endpoint => endpoint["Url"]!));
+        if (urls.Any(url => !IsLoopbackUrl(url)))
+        {
+            throw new InvalidOperationException("Unsafe network binding is not allowed while the reject-all identity validator is active. Bind the API to localhost, 127.0.0.1, or ::1.");
+        }
+
+        if (urls.Count == 0) webHost.UseUrls(DefaultLoopbackUrl);
     }
 
-    private static void AddUrls(ICollection<string> configuredUrls, string? urls)
+    private static bool HasTrustedAuthenticationPipeline(IServiceCollection services)
     {
-        if (!string.IsNullOrWhiteSpace(urls))
-        {
-            foreach (var url in urls.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            {
-                configuredUrls.Add(url);
-            }
-        }
+        var validator = services.LastOrDefault(descriptor => descriptor.ServiceType == typeof(IRequestIdentityValidator));
+        var trustedValidator = (validator?.ImplementationType is { } validatorType &&
+                               typeof(ITrustedRequestIdentityValidator).IsAssignableFrom(validatorType)) ||
+                              validator?.ImplementationInstance is ITrustedRequestIdentityValidator;
+        var authorizer = services.LastOrDefault(descriptor => descriptor.ServiceType == typeof(IApplicationAuthorizer));
+        var trustedAuthorizer = (authorizer?.ImplementationType is { } authorizerType &&
+                                typeof(ITrustedApplicationAuthorizer).IsAssignableFrom(authorizerType)) ||
+                               authorizer?.ImplementationInstance is ITrustedApplicationAuthorizer;
+
+        return trustedValidator && trustedAuthorizer &&
+               services.Any(descriptor => descriptor.ServiceType == typeof(RequestAuthenticationMiddleware)) &&
+               services.Any(descriptor => descriptor.ServiceType == typeof(IAuthenticationContextAccessor)) &&
+               services.Any(descriptor => descriptor.ServiceType == typeof(IAgentOrchestrator));
+    }
+
+    private static void AddUrls(ICollection<string> urls, string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return;
+        foreach (var url in value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)) urls.Add(url);
     }
 
     private static bool IsLoopbackUrl(string value)
     {
         if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) ||
-            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
-        {
-            return false;
-        }
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)) return false;
 
         var host = uri.DnsSafeHost.Trim('[', ']');
         return string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase) ||

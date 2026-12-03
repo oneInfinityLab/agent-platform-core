@@ -13,10 +13,26 @@ public sealed class RequestAuthenticationMiddleware(
             var token = authorization[prefix.Length..].Trim();
             if (token.Length > 0)
             {
-                var identity = await identityValidator.ValidateBearerTokenAsync(token, context.RequestAborted);
-                if (identity is not null) authenticationContext.Establish(identity);
+                ValidatedIdentityData? validatedIdentity;
+                try
+                {
+                    // Never log bearer tokens or identity claims. Validators must redact credential-bearing diagnostics.
+                    validatedIdentity = await identityValidator.ValidateBearerTokenAsync(token, context.RequestAborted);
+                }
+                catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception)
+                {
+                    // Validation failures fail closed without logging a token or validator exception details.
+                    validatedIdentity = null;
+                }
+
+                if (validatedIdentity is not null) authenticationContext.Establish(validatedIdentity);
             }
         }
+
         await next(context);
     }
 }

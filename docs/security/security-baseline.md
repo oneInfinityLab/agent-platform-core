@@ -13,9 +13,12 @@ This document defines engineering requirements for generic core. It is not a com
 
 ## Current API authentication posture
 
-The API establishes a provider-neutral request identity only through server middleware and an `IRequestIdentityValidator`. The default validator rejects every credential; no production identity provider is configured. The agent response operation returns unauthorized without a trusted identity, and the orchestration application service independently requires the `agent:respond` permission before calling the model provider. The deny-by-default authorizer supports owner and tenant resource scope. Request body fields cannot set identity or permissions.
+The API establishes a provider-neutral request identity only through server middleware and an `IRequestIdentityValidator`. The default validator rejects every credential; no JWT or production identity provider is implemented. `AuthenticatedIdentity` has an internal constructor and is created only by the authentication context after validator approval. The HTTP route and orchestration service require `agent:respond` before model invocation. Resource ownership and tenant data are loaded through `IResourceOwnershipLookup` before resource authorization; request fields contain only a resource identifier.
 
-While no trusted authentication adapter is configured, startup enforces loopback binding (default `127.0.0.1`) and rejects wildcard, external, ports-only, or incomplete Kestrel bindings. Setting an authentication configuration flag is insufficient to allow external binding. Tool execution and MCP execution remain disabled. See [ADR-0009](../decisions/0009-trusted-identity-and-authorization.md).
+While no trusted authentication pipeline is registered, startup enforces loopback binding (default `127.0.0.1`) and rejects external URLs, ports-only settings, and incomplete Kestrel endpoints. Readiness derives from a trusted validator plus authentication and authorization services; configuration flags do not bypass the check. Tool execution and MCP execution remain disabled.
+
+Loopback binding protects the API listener only. A same-host reverse proxy or public ingress can expose a loopback service. Reverse-proxy and forwarded-header support are not implemented; do not expose this sample through a proxy. `X-Forwarded-*` headers do not establish identity. See [ADR-0009](../decisions/0009-trusted-identity-and-authorization.md).
+
 ## Tools and MCP
 - Register tools explicitly; discovery must not imply permission to execute.
 - Each tool declares purpose, input schema, required permission, side-effect classification, and timeout.

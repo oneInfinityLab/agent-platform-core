@@ -8,7 +8,7 @@ Prove generic core locally before introducing enterprise-specific services or an
 - [x] Apache 2.0 license added.
 - [x] Three-repository strategy documented.
 - [x] Architecture and security baseline documented.
-- [x] .NET API skeleton implemented and Release build verified before the optional Semantic Kernel dependency was added.
+- [x] .NET 10 API and optional Semantic Kernel dependency build in Release configuration with 0 warnings and 0 errors.
 - [ ] Frontend build verification (implementation is present; npm is unavailable in the current environment).
 - [ ] CI.
 
@@ -17,11 +17,12 @@ Prove generic core locally before introducing enterprise-specific services or an
 - [x] .NET 10 Web API.
 - [x] Provider-neutral model interface with local mock implementation.
 - [x] Agent orchestration abstraction.
-- [x] Semantic Kernel chat completion adapter implemented behind `IModelProvider`; build and test verification pending.
-- [ ] Explicit tool registry and first read-only tool (registry and execution boundaries are defined in ADR-0008; implementation is pending).
+- [x] Semantic Kernel chat completion adapter implemented behind IModelProvider; API build and focused adapter tests pass.
+- [x] Immutable tool metadata registry and constrained input-schema validation (covered by focused unit tests).
+- [ ] First read-only tool and invocation path (must wait for server-side authentication and authorization).
 - [ ] MCP client integration proof of concept.
 - [ ] Versioned GenUI schema and custom renderer.
-- [ ] Contract, unit, integration, and security tests (focused adapter tests are present but not yet run).
+- [ ] Contract, integration, and security test coverage; focused adapter and registry unit tests pass, broader coverage remains.
 
 **Exit criterion:** a developer can run locally, submit a request, invoke an explicitly registered read-only tool, and render a validated structured response without Azure or OpenUI.
 

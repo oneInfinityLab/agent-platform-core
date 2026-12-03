@@ -11,6 +11,7 @@ The architecture includes a tool registry and an MCP integration boundary, but t
 
 - Register tool definitions explicitly. Each definition records a stable identifier, version, purpose, input schema, required permission, side-effect classification, timeout, and input/output bounds.
 - Validate tool definitions when registered and validate all arguments against the registered schema and bounds before invocation. Reject unknown tools and unknown or oversized arguments.
+- The initial validator supports a constrained JSON Schema profile: an object root, declared properties, required fields, additionalProperties false, scalar string/integer/number/boolean properties, and arrays of scalar values with maxItems. It supports string length and numeric range constraints. Unsupported keywords, nested objects, and other schema constructs are rejected; this is not a general-purpose JSON Schema implementation.
 - Treat registry discovery as descriptive metadata only. A listed, discovered, or model-selected tool is not thereby executable.
 - Keep invocation behind an internal server-side boundary. Before each invocation, establish trusted authentication context and authorize the requested operation against the relevant user, tenant, and resource. Deny by default.
 - Do not expose a tool invocation endpoint or enable tool execution until authentication and server-side authorization are implemented and tested.

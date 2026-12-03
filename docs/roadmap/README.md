@@ -1,0 +1,49 @@
+# Roadmap
+
+## Guiding principle
+Prove generic core locally before introducing enterprise-specific services or an alternate renderer. Each milestone should deliver a runnable, testable increment and update its documentation.
+
+## Milestone 0 — Repository and architecture baseline
+- [x] Public generic repository created.
+- [x] Apache 2.0 license added.
+- [x] Three-repository strategy documented.
+- [x] Architecture and security baseline documented.
+- [ ] Executable application skeleton and CI.
+
+## Milestone 1 — Local agent vertical slice
+- [ ] React + TypeScript + Vite frontend.
+- [ ] .NET 8 Web API.
+- [ ] Provider-neutral model interface with mock/local implementation.
+- [ ] Agent orchestration abstraction; Semantic Kernel adapter behind boundary.
+- [ ] Explicit tool registry and first read-only tool.
+- [ ] MCP client integration proof of concept.
+- [ ] Versioned GenUI schema and custom renderer.
+- [ ] Contract, unit, integration, and security tests.
+
+**Exit criterion:** a developer can run locally, submit a request, invoke an explicitly registered read-only tool, and render a validated structured response without Azure or OpenUI.
+
+## Milestone 2 — Security and extensibility
+- [ ] Identity adapter and server-side resource authorization.
+- [ ] Cross-user/resource authorization tests.
+- [ ] Prompt-injection and tool-abuse tests.
+- [ ] Rate limits, timeouts, bounded tool loops, and request limits.
+- [ ] Redacted audit/telemetry contracts.
+- [ ] Dependency scanning, secret scanning, SBOM workflow.
+- [ ] Developer extension guide.
+
+## Milestone 3 — Self-hosted profile
+- [ ] Supported deployment topology.
+- [ ] Local/self-hosted persistence and configuration.
+- [ ] Backup, retention, upgrades, and operations guidance.
+- [ ] Outbound network and secret-management validation.
+
+## Future repository tracks
+
+### Repository 2 — agent-platform-openui
+Evaluate and integrate OpenUI as a separate presentation implementation. Review exact packages/runtime, license, telemetry, tool bridge, dependency tree, and security tests. Keep it aligned with core contracts.
+
+### Repository 3 — solutions-advisory-copilot
+Not to be created now. Derive a separate enterprise implementation from this core after generic architecture and extension points are proven. Integrations may include approved Azure AI, identity, knowledge, SharePoint, Teams, and monitoring services. Enterprise data/configuration remain outside this public repository.
+
+## Progress discipline
+Do not describe roadmap targets as completed capabilities. Update checkboxes only when backed by an implementation or verified artifact.

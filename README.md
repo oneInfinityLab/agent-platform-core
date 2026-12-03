@@ -1,0 +1,88 @@
+# Agent Platform Core
+
+A provider-neutral, extensible foundation for secure AI agent applications and ecosystems. Designed to run locally and self-hosted first, while keeping enterprise integrations composable and optional.
+
+> **Status:** Architecture and repository foundation. Executable capabilities will be added incrementally; documented plans are not claims of implemented features.
+
+## Goals
+
+- Reusable agent platform, not a single-purpose chatbot.
+- Provider-neutral core independent of cloud, model, identity, storage, and renderer vendors.
+- Agent orchestration, tools, MCP integration, context/memory abstractions, and structured Generative UI (GenUI).
+- Secure defaults, explicit authorization, safe tool execution, and supply-chain hygiene.
+- Local/self-hosted operation without an Azure subscription.
+- Optional enterprise adapters behind stable contracts.
+
+## Architecture at a glance
+
+```mermaid
+flowchart TB
+  subgraph CORE["Agent Platform Core"]
+    AG["Agent Runtime & Orchestration"]
+    MCP["MCP / Tool Registry"]
+    CTX["Context & Memory Contracts"]
+    POL["Policy & Authorization Boundary"]
+    GEN["GenUI Contracts & Schema Validation"]
+  end
+  subgraph ADAPTERS["Adapter Boundary"]
+    P["Provider-neutral adapters\nModels · Storage · Identity · Tools"]
+    E["Optional enterprise adapters\nCloud AI · Enterprise Identity · Business Data · Observability"]
+  end
+  subgraph UI["Presentation Layer"]
+    R["Custom schema-driven GenUI renderer"]
+    O["Future renderer integrations (separate variants)"]
+  end
+  AG --> MCP
+  AG --> CTX
+  AG --> POL
+  AG --> GEN
+  P <--> CORE
+  E <--> CORE
+  GEN --> R
+  GEN -. renderer-neutral contract .-> O
+```
+
+See [System Architecture](docs/architecture/system-overview.md).
+
+## Initial technology direction
+
+| Area | Direction | Portability rule |
+|---|---|---|
+| Frontend | React + TypeScript + Vite | Consumes versioned contracts |
+| Backend | .NET 8 Web API | Core avoids cloud SDK dependencies |
+| Agent orchestration | Semantic Kernel behind an abstraction | Replaceable orchestration adapter |
+| Tool connectivity | Independent MCP integration layer | Explicit allowlisted capabilities |
+| GenUI | Custom schema-driven renderer | Validated component registry; no generated executable code |
+| AI | Pluggable model-provider interface | Local and hosted providers |
+| Storage | Provider-neutral interfaces | Local implementation for development |
+| Enterprise | Optional adapters | Not required for generic core |
+
+These are design decisions, not assertions that the features are already implemented.
+
+## Three-repository strategy
+
+1. **This repository — `agent-platform-core`:** generic provider-neutral foundation, without OpenUI or Azure dependencies in the core.
+2. **Future — `agent-platform-openui`:** separate OpenUI renderer integration/evaluation based on generic contracts.
+3. **Future — `solutions-advisory-copilot`:** enterprise implementation derived from this foundation, with organization-approved Azure services and internal integrations. **Do not create this repository yet.**
+
+Never put company documents, customer data, internal endpoints, proprietary configuration, or credentials in this public repository.
+
+## Security
+
+Security is a design requirement, not a compliance certification. Actual compliance depends on deployment, data, organization policies, and operational controls.
+
+- [Security baseline](docs/security/security-baseline.md)
+- [Initial threat model](docs/security/threat-model.md)
+- [Security reporting](SECURITY.md)
+
+## Documentation
+
+- [Architecture](docs/architecture/system-overview.md)
+- [Architecture Decision Records](docs/decisions/README.md)
+- [Roadmap](docs/roadmap/README.md)
+- [Development setup](docs/development/setup.md)
+- [Contributing](CONTRIBUTING.md)
+
+## License
+
+[Apache License 2.0](LICENSE)

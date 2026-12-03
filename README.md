@@ -81,6 +81,7 @@ Security is a design requirement, not a compliance certification. Actual complia
 - [Architecture Decision Records](docs/decisions/README.md)
 - [Roadmap](docs/roadmap/README.md)
 - [Development setup](docs/development/setup.md)
+- [Branching and commit conventions](docs/development/branching-and-commits.md)
 - [Contributing](CONTRIBUTING.md)
 
 ## License

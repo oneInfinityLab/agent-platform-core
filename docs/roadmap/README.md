@@ -8,13 +8,13 @@ Prove generic core locally before introducing enterprise-specific services or an
 - [x] Apache 2.0 license added.
 - [x] Three-repository strategy documented.
 - [x] Architecture and security baseline documented.
-- [ ] Executable application skeleton and CI.
+- [x] Executable application skeleton.\n- [ ] CI.
 
 ## Milestone 1 — Local agent vertical slice
-- [ ] React + TypeScript + Vite frontend.
-- [ ] .NET 8 Web API.
-- [ ] Provider-neutral model interface with mock/local implementation.
-- [ ] Agent orchestration abstraction; Semantic Kernel adapter behind boundary.
+- [x] React + TypeScript + Vite frontend.
+- [x] .NET 10 Web API.
+- [x] Provider-neutral model interface with local mock implementation.
+- [x] Agent orchestration abstraction.\n- [ ] Semantic Kernel adapter behind the abstraction.
 - [ ] Explicit tool registry and first read-only tool.
 - [ ] MCP client integration proof of concept.
 - [ ] Versioned GenUI schema and custom renderer.

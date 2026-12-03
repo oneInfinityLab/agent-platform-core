@@ -16,6 +16,7 @@ This file records the project decisions and current work state from prior conver
 - Semantic Kernel may be used behind an internal orchestration abstraction. Do not expose Semantic Kernel types through public request/response contracts.
 - MCP belongs at the tool integration boundary.
 - GenUI is a custom schema-driven renderer with a component allowlist and validation.
+- ADR-0008 defines tool metadata, validation, authorization, bounded execution, side-effect, and MCP discovery boundaries. Tool execution must remain unavailable until server-side authentication and authorization are implemented and tested.
 - Do not add OpenUI as a dependency to this repository.
 - Do not add Azure-specific dependencies to the generic core.
 - Future tracks remain separate repositories: an OpenUI variant and Solutions Advisory. Do not create either repository now.
@@ -45,7 +46,8 @@ See [branching and commit conventions](branching-and-commits.md) and [contributi
 - `POST /api/agent/responses`, which rejects empty messages and messages longer than 4,000 characters, and returns a mock response.
 - Optional `SemanticKernelModelProvider` adapter using the Semantic Kernel abstractions package. A host must register its selected `IChatCompletionService`; the sample API continues to use the mock provider by default.
 - Focused unit tests for prompt mapping, response content, cancellation token forwarding, and empty service results. Tests are authored but have not run because NuGet access is blocked in the current environment.
-- Setup, README, and roadmap documentation describe the adapter and current verification status.
+- ADR-0008 records the accepted tool registry and execution security boundary. It is design documentation only; no registry implementation or tool execution endpoint exists.
+- The branching guide now reflects the .NET 10 decision. Setup, README, roadmap, and this handoff describe the adapter, ADR-0008, and current verification status.
 
 Relevant code is under `src/AgentPlatform.Api/`; frontend code is under `web/`; tests are under `tests/AgentPlatform.Api.Tests/`.
 
@@ -57,15 +59,16 @@ Relevant code is under `src/AgentPlatform.Api/`; frontend code is under `web/`; 
 - The attempted local clone failed because the environment could not connect to github.com:443.
 - .NET SDK 10.0.404 is available. A prior mirror build of the API succeeded before adding the Semantic Kernel package. The current build/test attempt cannot restore packages: NuGet access to `api.nuget.org:443` is blocked (`NU1301`), so the updated API and test project have not been compiled or tested.
 - Node.js and npm are unavailable in the current environment; the frontend build could not be run.
+- At the last branch check, `feature/solution-skeleton` was at `378cc651b741e720d88b4d933f8ebc44abab9ef6`, 42 commits ahead of `develop` and none behind. Recheck because new documentation commits were added after that check.
 - Check the current environment and branch state rather than assuming these limitations remain.
 
 ## Next work
 
-1. Inspect current branch status and read the README, CONTRIBUTING, architecture, security baseline, roadmap, setup, branching guide, and ADRs 0001–0007.
-2. When repository and NuGet access are available, run `dotnet build --configuration Release` and `dotnet test tests/AgentPlatform.Api.Tests/AgentPlatform.Api.Tests.csproj --configuration Release`. Install/use Node.js and npm to build the frontend.
-3. Fix any restore/build/test failures before implementing more features.
-4. Design an explicit tool registry with schemas, permissions, side-effect classification, timeouts, and bounded execution. Do not expose execution until server-side authorization exists.
-5. Add MCP only at the tool integration boundary; discovery must never grant execution permission.
+1. Inspect current branch status and read the README, CONTRIBUTING, architecture, security baseline, roadmap, setup, branching guide, and ADRs 0001–0008.
+2. When NuGet access is available, run `dotnet build --configuration Release` and `dotnet test tests/AgentPlatform.Api.Tests/AgentPlatform.Api.Tests.csproj --configuration Release`. Install/use Node.js and npm to build the frontend. Fix verification failures before adding runtime features.
+3. Implement the tool registry definitions and schema validation described in ADR-0008 without exposing execution. Add focused tests for registration, duplicate/invalid definitions, input validation, and limits.
+4. Implement trusted authentication context and server-side authorization before enabling any tool invocation. Test authorization denials and resource scoping. Keep tool execution disabled until those checks pass.
+5. Add MCP only at the tool integration boundary; discovered tools remain untrusted candidates until explicitly approved and registered.
 6. Implement the custom schema-driven GenUI contract and renderer after the request flow is stable.
 7. Update roadmap checkboxes only for implemented and verified capabilities.
 

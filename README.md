@@ -2,7 +2,7 @@
 
 A provider-neutral, extensible foundation for secure AI agent applications and ecosystems. Designed to run locally and self-hosted first, while keeping enterprise integrations composable and optional.
 
-> **Status:** Architecture and repository foundation. Executable capabilities will be added incrementally; documented plans are not claims of implemented features.
+> **Status**:** Minimal executable development shell with a React frontend and .NET API health endpoint. Agent runtime, provider adapters, MCP, authorization, and GenUI capabilities remain planned.
 
 ## Goals
 

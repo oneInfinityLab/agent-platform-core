@@ -16,7 +16,7 @@ This file records accepted project decisions and current work state. Read it tog
 - Semantic Kernel is optional and must stay behind internal abstractions; keep its types out of public request/response contracts.
 - MCP belongs at the tool integration boundary.
 - GenUI is custom and schema-driven, with validation and an allowed component registry.
-- ADR-0008 defines tool metadata, validation, authorization, bounded execution, side-effect, and MCP discovery boundaries. Do not enable tool execution until trusted server-side authentication and authorization are implemented and tested.
+- ADR-0008 defines tool metadata and execution boundaries. ADR-0009 defines trusted identity, deny-by-default authorization, resource scope, and loopback binding. Tool execution remains disabled until its operation boundary is separately implemented and tested.
 - Do not add OpenUI or Azure-specific dependencies to this repository.
 - OpenUI and Solutions Advisory remain separate future repositories. Do not create them.
 - Never add company/customer data, internal endpoints, proprietary configuration, or secrets to this public repository.
@@ -42,7 +42,9 @@ See docs/development/branching-and-commits.md and CONTRIBUTING.md.
 - Optional SemanticKernelModelProvider adapts a host-registered IChatCompletionService to IModelProvider; the sample API keeps the mock provider by default.
 - Immutable ToolRegistry metadata and a constrained JSON Schema profile for input validation. It rejects duplicate tool ids and schema/input keys, undeclared and missing arguments, wrong types, out-of-range values, oversized input, and oversized arrays.
 - No tool executor or invocation endpoint exists. Registry discovery and model selection do not authorize execution.
-- Focused adapter and registry tests pass: 12 total.
+- RequestAuthenticationMiddleware establishes a provider-neutral identity only through IRequestIdentityValidator; the shipped validator rejects every credential. The agent endpoint returns 401 without a trusted identity; AgentOrchestrator rechecks agent:respond and returns 403 through the endpoint when denied.
+- DenyByDefaultApplicationAuthorizer rejects missing permissions and mismatched resource owner or tenant. The API enforces loopback binding by default and rejects unsafe bindings unless a trusted adapter is explicitly wired; a configuration flag alone does not bypass this policy.
+- Focused adapter and registry tests passed before the security milestone: 12 total. Current security milestone suite: 26 tests passed after implementation.
 
 Relevant code is under src/AgentPlatform.Api/; frontend files are under web/; tests are under tests/AgentPlatform.Api.Tests/.
 
@@ -50,8 +52,8 @@ Relevant code is under src/AgentPlatform.Api/; frontend files are under web/; te
 
 - The actual repository checkout is open in VS Code; verify its path before future work.
 - .NET SDK 10.0.404 is available.
-- dotnet build src/AgentPlatform.Api/AgentPlatform.Api.csproj --configuration Release passed with 0 warnings and 0 errors.
-- dotnet test tests/AgentPlatform.Api.Tests/AgentPlatform.Api.Tests.csproj --configuration Release passed: 12 passed, 0 failed.
+- `dotnet build src/AgentPlatform.Api/AgentPlatform.Api.csproj --configuration Release` passed: 0 warnings, 0 errors.
+- `dotnet test tests/AgentPlatform.Api.Tests/AgentPlatform.Api.Tests.csproj --configuration Release` passed: 26 passed, 0 failed, 0 skipped.
 - Node.js and npm are not installed, so the frontend build is pending.
 - Preserve user-owned untracked files; do not add them unless the user asks.
 - The normal sandboxed build initially failed to write under obj and reach NuGet. The authorized build/test commands completed when run with repository write and network access. Recheck current conditions.
@@ -59,8 +61,8 @@ Relevant code is under src/AgentPlatform.Api/; frontend files are under web/; te
 
 ## Next work
 
-1. Implement authentication context and server-side authorization before adding any tool executor or invocation route. Keep tool execution disabled until authorization tests pass.
-2. Add focused tests for authorization denials and resource scoping.
+1. Select and review a production identity adapter and permission/tenant lifecycle. Until then, the default validator rejects all credentials and the API remains loopback-only.
+2. Add authorization audit contracts and operational request limits before any tool executor.
 3. Add MCP only at the tool integration boundary. Treat discovery as untrusted metadata until explicitly approved and registered.
 4. Implement the custom schema-driven GenUI contract and renderer after the request flow is stable.
 5. Update setup and roadmap documentation only when implementation and verification support the changes.

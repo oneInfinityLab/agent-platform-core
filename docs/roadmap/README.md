@@ -27,9 +27,11 @@ Prove generic core locally before introducing enterprise-specific services or an
 **Exit criterion:** a developer can run locally, submit a request, invoke an explicitly registered read-only tool, and render a validated structured response without Azure or OpenUI.
 
 ## Milestone 2 — Security and extensibility
-- [ ] Identity adapter and server-side resource authorization.
-- [ ] Cross-user/resource authorization tests.
+- [x] Provider-neutral trusted identity context and validator boundary; default validator rejects all credentials (no production identity provider is configured).
+- [x] Deny-by-default operation authorization and user/tenant resource scoping.
+- [x] Cross-user/resource authorization and identity-spoofing tests.
 - [ ] Prompt-injection and tool-abuse tests.
+- [x] Loopback-only binding enforced by application configuration while trusted authentication is absent.
 - [ ] Rate limits, timeouts, bounded tool loops, and request limits.
 - [ ] Redacted audit/telemetry contracts.
 - [ ] Dependency scanning, secret scanning, SBOM workflow.

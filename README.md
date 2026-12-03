@@ -59,11 +59,23 @@ See [System Architecture](docs/architecture/system-overview.md).
 
 The API uses the mock provider by default. The optional Semantic Kernel adapter consumes a host-registered chat completion service; this repository does not include a vendor connector. See [Development Setup](docs/development/setup.md).
 
+## Current implementation and long-term plan
+
+The architecture image below describes the **intended long-term platform**, not a claim that every box is implemented. Today, this repository contains the React + TypeScript + Vite frontend, .NET 10 API and mock agent flow, provider-neutral model abstraction and optional Semantic Kernel adapter, tool metadata/schema validation, and the fail-closed authentication/authorization scaffold with synthetic in-memory resource ownership. The API exposes a public health endpoint and binds to loopback while the reject-all validator is active.
+
+Production JWT/OIDC authentication, persistent ownership storage, tool execution, MCP execution, and the schema-driven GenUI renderer are not implemented. Reverse-proxy protection is not implemented. Go and Rust remain optional future specialized services, introduced only if a clear need justifies them.
+
+### Long-term architecture diagram
+
+![Long-term Agent Platform architecture plan](docs/architecture/diagrams/agent-platform-long-term-architecture.jpg)
+
+This is a planning diagram. OpenUI belongs in the separate future repository; it is not a dependency or implementation in this core. Azure and internal integrations belong only in the separate future enterprise implementation.
+
 ## Three-repository strategy
 
-1. **This repository — `agent-platform-core`:** generic provider-neutral foundation, without OpenUI or Azure dependencies in the core.
-2. **Future — `agent-platform-openui`:** separate OpenUI renderer integration/evaluation based on generic contracts.
-3. **Future — `solutions-advisory-copilot`:** enterprise implementation derived from this foundation, with organization-approved Azure services and internal integrations. **Do not create this repository yet.**
+1. **`agent-platform-core`:** public Apache-2.0 provider-neutral core using React + TypeScript + Vite and .NET 10, with Semantic Kernel behind an abstraction, an MCP integration boundary, and custom schema-driven GenUI contracts. Tool/MCP execution and GenUI rendering remain planned capabilities.
+2. **Future `agent-platform-openui`:** separate OpenUI implementation based on generic contracts. OpenUI is not a dependency here. Do not create the repository yet.
+3. **Future `solutions-advisory-copilot`:** separate enterprise implementation derived from this generic core, with approved Azure and internal integrations. Do not create the repository yet.
 
 Never put company documents, customer data, internal endpoints, proprietary configuration, or credentials in this public repository.
 

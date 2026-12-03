@@ -15,7 +15,8 @@ This file records accepted project decisions and current work state. Read it tog
 - Backend: .NET 10 LTS. ADR-0007 supersedes the .NET 8 target recorded in ADR-0006.
 - Semantic Kernel is optional and must stay behind internal abstractions; keep its types out of public request/response contracts.
 - MCP belongs at the tool integration boundary.
-- GenUI is custom and schema-driven, with validation and an allowed component registry.
+- GenUI is intended to be custom and schema-driven, with validation and an allowed component registry; the renderer is not implemented.
+- `docs/architecture/diagrams/agent-platform-long-term-architecture.jpg` is a target-state plan, not an inventory of implemented features. OpenUI and Solutions Advisory remain separate future repositories. Go/Rust services are optional future specializations.
 - ADR-0008 defines tool metadata and execution boundaries. ADR-0009 defines trusted identity, deny-by-default authorization, resource scope, and loopback binding. Tool execution remains disabled until its operation boundary is separately implemented and tested.
 - Do not add OpenUI or Azure-specific dependencies to this repository.
 - OpenUI and Solutions Advisory remain separate future repositories. Do not create them.
@@ -49,6 +50,31 @@ See docs/development/branching-and-commits.md and CONTRIBUTING.md.
 
 Relevant code is under src/AgentPlatform.Api/; frontend files are under web/; tests are under tests/AgentPlatform.Api.Tests/.
 
+## Architecture diagram and implementation status
+
+- The long-term architecture diagram is stored at `docs/architecture/diagrams/agent-platform-long-term-architecture.jpg` and linked from README and the system overview. Treat its future services and capabilities as planned architecture, not implemented code.
+- Completed implementation increments: Milestone 1 local API/model vertical slice; Milestone 1A identity and authorization scaffold; Milestone 1B security boundary hardening. Current implementation includes the mock-backed agent API, optional Semantic Kernel abstraction, metadata/schema-only tool registry, reject-all authentication default, authorization checks, loopback enforcement, and synthetic in-memory ownership lookup.
+- The three-repository plan remains: public Apache-2.0 provider-neutral `agent-platform-core` (React + TypeScript + Vite, .NET 10, Semantic Kernel abstraction, MCP boundary, custom schema-driven GenUI); future separate `agent-platform-openui`; future separate `solutions-advisory-copilot` with approved Azure and internal integrations. Neither future repository is to be created as part of this task.
+- Go and Rust remain optional future specialized services and are not current dependencies.
+
+## Latest handoff state
+
+- Branch: `feature/solution-skeleton`.
+- Latest verified source/security baseline before this documentation-only change: `516787b80166f7e75cd83ddb623177a22c6f0686` (`security: harden trusted identity and network boundaries`). The current diagram/handoff commit is `docs: add long-term platform architecture diagram`; use `git log -1` for its full hash.
+- This task began with two unpushed feature commits. Push the architecture documentation commit and prior feature commits only after verification; do not force-push.
+
+## Remaining security limitations
+
+- No production JWT/OIDC validator or identity provider is configured; the sample rejects all credentials.
+- Resource ownership is synthetic and in-memory, not persistent authoritative production storage.
+- `/api/health` is public.
+- Reverse-proxy protection is not implemented; loopback binds only the API listener and is not a complete network boundary.
+- Tool execution and MCP execution are disabled. GenUI rendering and persistence are also not implemented.
+- Do not claim production readiness.
+
+## Next recommended milestone
+
+Milestone 1C: design and implement a replaceable OIDC/JWT authentication adapter behind the existing provider-neutral validation boundary. Select issuer, audience, signature/key-rotation, expiry, permission mapping, tenant mapping, and revocation behavior through a separate reviewed design. Keep the reject-all fallback and loopback protection until a trusted adapter and its security tests are verified. Do not make Entra ID mandatory.
 ## Current environment and validation
 
 - The actual repository checkout is open in VS Code; verify its path before future work.
@@ -62,7 +88,7 @@ Relevant code is under src/AgentPlatform.Api/; frontend files are under web/; te
 
 ## Next work
 
-1. Keep the host fail-closed until a separately designed identity adapter and permission/tenant lifecycle are explicitly approved. No JWT or production identity integration is included.
+1. Milestone 1C: design a replaceable OIDC/JWT adapter and permission/tenant lifecycle; no production validator is implemented yet.
 2. Add authorization audit contracts and operational request limits before any tool executor.
 3. Add MCP only at the tool integration boundary. Treat discovery as untrusted metadata until explicitly approved and registered.
 4. Implement the custom schema-driven GenUI contract and renderer after the request flow is stable.

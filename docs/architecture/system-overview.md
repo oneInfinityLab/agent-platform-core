@@ -67,6 +67,18 @@ flowchart TB
 
 The diagram is conceptual; arrows show intended boundaries, not necessarily implemented connectors.
 
+## Long-term architecture plan
+
+![Long-term Agent Platform architecture plan](diagrams/agent-platform-long-term-architecture.jpg)
+
+This image describes the intended platform, not the current implementation. It includes planned identity, tools, MCP, GenUI, persistence, deployment, and optional services. OpenUI is a separate future implementation, not a core dependency. Go and Rust remain optional future specialized services.
+
+## Implemented today versus intended
+
+**Implemented in this repository:** React + TypeScript + Vite frontend; .NET 10 health and mock-backed agent API; provider-neutral `IModelProvider` with a mock provider and optional Semantic Kernel adapter; immutable tool metadata and constrained schema validation; trusted-identity/authorization scaffolding that rejects all credentials by default; loopback binding enforcement; and an immutable in-memory resource ownership lookup. The health endpoint is public.
+
+**Intended but not implemented:** production JWT/OIDC identity validation; persistent resource ownership; tool execution; MCP execution; versioned GenUI contracts and renderer; production deployment, proxy protection, and enterprise integrations. No production readiness is claimed.
+
 ## Core and adapter rules
 
 ### Core owns
@@ -121,9 +133,11 @@ No profile should silently enable external telemetry or send user content to a t
 
 ## Repository separation
 
-- Generic core: reusable contracts, runtime, security boundaries, local/self-hosted adapters.
-- OpenUI variant: separate renderer integration and evaluation.
-- Solutions Advisory: future enterprise-specific composition derived from core. Keep company data, secrets, internal connectors, and settings outside this public repository.
+1. **`agent-platform-core`:** public Apache-2.0 provider-neutral core; React + TypeScript + Vite; .NET 10; Semantic Kernel behind an abstraction; MCP boundary; custom schema-driven GenUI. Execution and rendering remain future capabilities where noted above.
+2. **Future `agent-platform-openui`:** separate OpenUI implementation. OpenUI is not a core dependency. Do not create this repository yet.
+3. **Future `solutions-advisory-copilot`:** separate enterprise implementation derived from the generic core, with approved Azure and internal integrations. Do not create it yet. Keep company data, secrets, internal connectors, and settings out of this public core.
+
+Go and Rust remain optional future specialized services, not current core requirements.
 
 ## Architecture change process
 

@@ -16,7 +16,7 @@ The repository includes a minimal React + TypeScript + Vite frontend and a .NET 
 Start the API in one terminal:
 
 ```sh
-dotnet run --project src/AgentPlatform.Api/AgentPlatform.Api.csproj --urls http://localhost:5080
+dotnet run --project src/AgentPlatform.Api/AgentPlatform.Api.csproj -- --urls http://localhost:5080
 ```
 
 Start the frontend in another terminal:

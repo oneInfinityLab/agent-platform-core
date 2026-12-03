@@ -1,0 +1,89 @@
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  color: #182230;
+  background: #f5f6f8;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+}
+
+.page {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 24px;
+}
+
+.card {
+  width: min(100%, 620px);
+  padding: clamp(28px, 6vw, 56px);
+  border: 1px solid #e2e6ec;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 24px 60px rgb(28 42 61 / 8%);
+}
+
+.eyebrow {
+  color: #435edb;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+h1 {
+  margin: 18px 0 12px;
+  font-size: clamp(2rem, 5vw, 3rem);
+  letter-spacing: -0.045em;
+}
+
+.intro {
+  max-width: 48ch;
+  color: #586579;
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+
+.health {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: #f1f3f6;
+  color: #485467;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.health__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.health--online {
+  background: #e9f8ef;
+  color: #14733d;
+}
+
+.health--offline {
+  background: #fff1ed;
+  color: #a83a20;
+}
+
+.footnote {
+  margin: 26px 0 0;
+  color: #7a8595;
+  font-size: 0.82rem;
+}

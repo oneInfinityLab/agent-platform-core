@@ -29,6 +29,16 @@ npm run dev
 
 Open the local URL printed by Vite. The frontend proxies `/api` requests to the API at `http://localhost:5080`; the status indicator should report whether the health endpoint responds.
 
+Submit a message to the local mock provider:
+
+```sh
+curl -X POST http://localhost:5080/api/agent/responses \
+  -H "Content-Type: application/json" \
+  -d '{"message":"Hello from the local shell"}'
+```
+
+The endpoint validates non-empty messages up to 4,000 characters and returns a mock response. It has no authentication or external model integration yet; keep the API bound to localhost and use synthetic content.
+
 Build the frontend with:
 
 ```sh

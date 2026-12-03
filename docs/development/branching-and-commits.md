@@ -66,4 +66,4 @@ build: pin frontend dependency versions
 
 ## Project boundaries
 
-Branching and commit conventions do not change the project architecture. Keep this repository public, Apache-2.0 licensed, and provider-neutral. The project direction remains React + TypeScript + Vite, .NET 8, Semantic Kernel behind an abstraction, an MCP boundary, and custom schema-driven GenUI. Do not add an OpenUI dependency or Azure-specific core dependency. OpenUI integration and Solutions Advisory remain future, separate repositories; do not create them as part of this workflow.
+Branching and commit conventions do not change the project architecture. Keep this repository public, Apache-2.0 licensed, and provider-neutral. The project direction remains React + TypeScript + Vite, .NET 10, Semantic Kernel behind an abstraction, an MCP boundary, and custom schema-driven GenUI. Do not add an OpenUI dependency or Azure-specific core dependency. OpenUI integration and Solutions Advisory remain future, separate repositories; do not create them as part of this workflow.

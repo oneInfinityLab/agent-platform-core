@@ -51,10 +51,11 @@ Relevant code is under `src/AgentPlatform.Api/`; frontend code is under `web/`.
 
 - The API has no authentication, tools, MCP client, Semantic Kernel adapter, persistence, or GenUI yet.
 - Keep the API bound to localhost and use synthetic content. Do not expose unauthenticated tool execution.
-- The last attempt to clone the GitHub branch in the prior environment failed because GitHub hostname resolution was unavailable.
-- Node.js was present in that environment, but npm was unavailable.
-- No build or tests were run for the current branch. Do not claim these changes are verified until builds/tests succeed in a suitable environment.
-- Check the current environment and current branch state rather than assuming these limitations remain.
+- The current workspace is not a local checkout of this repository; the GitHub connection can read and commit to the feature branch.
+- .NET SDK 10.0.404 is available. The API source files were fetched from the feature branch and built in a temporary workspace mirror with `dotnet build --configuration Release`; result: build succeeded, 0 warnings, 0 errors. This validates the backend source but was not a build from a Git clone.
+- Node.js 24 is available, but npm is not installed; the frontend build could not be run.
+- No tests were run. No test project was identified in the inspected branch files.
+- Check the current environment and branch state rather than assuming these limitations remain.
 
 ## Next work
 

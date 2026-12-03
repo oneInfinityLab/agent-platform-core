@@ -2,13 +2,13 @@
 
 ## Current status
 
-The repository includes a minimal React + TypeScript + Vite frontend and a .NET 8 API with a health endpoint. This is a development shell, not an implemented agent runtime; provider adapters, MCP integration, authorization, persistence, and schema-driven GenUI will be added in later slices.
+The repository includes a minimal React + TypeScript + Vite frontend and a .NET 10 API with a health endpoint. This is a development shell, not an implemented agent runtime; provider adapters, MCP integration, authorization, persistence, and schema-driven GenUI will be added in later slices.
 
 ## Prerequisites
 
 - Git.
 - Node.js 20.19+ or 22.12+ and npm.
-- .NET 8 SDK.
+- .NET 10 SDK.
 - A local model endpoint or hosted model API is optional; the current shell uses no external provider.
 
 ## Run locally
@@ -46,7 +46,7 @@ npm run build
 
 ## Runtime support
 
-The project direction currently targets .NET 8. Microsoft support for .NET 8 ended on November 10, 2026. The target is retained to match the recorded project decision; plan a framework upgrade before using this skeleton in production.
+The backend targets .NET 10 LTS, supported through November 2028. See [ADR-0007](../decisions/0007-upgrade-to-dotnet-10.md) for the decision.
 
 ## Next implementation boundaries
 

@@ -9,7 +9,8 @@ ADRs capture consequential choices and their context. Supersede accepted decisio
 | [0003](0003-openui-separate-variant.md) | Evaluate OpenUI in a separate repository | Accepted |
 | [0004](0004-three-repository-strategy.md) | Three-repository evolution strategy | Accepted |
 | [0005](0005-security-by-default.md) | Security-by-default baseline | Accepted |
-| [0006](0006-initial-technology-direction.md) | Initial technology direction | Accepted |
+| [0006](0006-initial-technology-direction.md) | Initial technology direction | Partially superseded |
+| [0007](0007-upgrade-to-dotnet-10.md) | Upgrade backend to .NET 10 LTS | Accepted |
 
 ## ADR template
 

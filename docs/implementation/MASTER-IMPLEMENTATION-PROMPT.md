@@ -1,317 +1,258 @@
-# Agent Platform Core — Master Implementation Prompt
-
-**Purpose:** Single, version-controlled execution contract for completing the locally runnable Agent Platform Core review build through M6.
+# Agent Platform Core — Master Implementation & M6 Completion Prompt
 
 **Repository:** `oneInfinityLab/agent-platform-core`  
-**Intended working branch:** `feature/milestone-1c-oidc-authentication`  
-**Local working directory:** `C:\\Projects\\2026\\Presales Agent\\agent-platform-core`  
-**Last incorporated execution report:** First M1D identity-provider-portability increment (test coverage only).
+**Working branch reported by latest Codex run:** `feature/milestone-1c-oidc-authentication`  
+**Local path:** `C:\\Projects\\2026\\Presales Agent\\agent-platform-core`  
+**Latest incorporated report:** M1D test increment plus partial M2–M5 implementation; M6 explicitly not verified.
 
-> This document is the authoritative execution prompt. Read it together with the current repository source, ADRs, roadmap and handoff documents. Repository state always takes precedence over historical assumptions in this document.
+> This document is the authoritative execution contract. Always inspect the actual repository and local environment first. This report is historical evidence, not permission to assume the current branch, HEAD, files or runtime state.
 
 ---
 
-## 1. Mission
+## 1. Mission and immediate priority
 
-Complete the existing Agent Platform Core into one coherent, locally runnable, end-to-end product for engineering review. Continue from the actual repository state through M1D completion and M2–M6. Execute the work continuously in dependency order; do not stop after producing a plan or after one milestone.
+Continue the existing implementation toward a genuinely verified local M6 demonstration. **Do not restart the project, recreate completed work, or blindly repeat the previous broad implementation prompt.** The next task is to inspect the latest partial implementation, resolve the live Keycloak/OIDC TLS discovery failure safely, and verify the end-to-end flow. Implement only the missing pieces necessary to reach the acceptance criteria below.
 
-The target is a demonstrable local review build, not an unsupported claim of production readiness.
+Use Codex first. Antigravity is a fallback only if Codex genuinely stalls or cannot safely resolve a blocker.
 
-Use **Codex first**. Antigravity is a fallback only if Codex genuinely stalls, fails, or encounters a blocker it cannot resolve safely.
+## 2. Latest Codex report — current known implementation
 
-## 2. Latest known baseline — verify before relying on it
+The latest report says the run remained on `feature/milestone-1c-oidc-authentication` at HEAD `df108e2eb484fd7197072d031a94e132e972b68d`, with a dirty working tree and no staging/commit/push/merge/branch changes.
 
-The latest supplied Codex report states:
+### Implemented or partially implemented
 
-- First M1D increment was **test coverage only**.
-- No production code, packages, provider configuration or runtime support changed in that increment.
-- Tests were added/extended in `tests/AgentPlatform.Api.Tests/Security/OidcJwtAuthenticationIntegrationTests.cs`.
-- Coverage includes single configured issuer enforcement; mapped tenant, issuer, subject and explicit permissions; proof that `roles`, `scope`, `scp` and `groups` alone cannot authorize; and existing synthetic exact issuer/audience rejection and malformed/conflicting identity claim cases.
-- `docs/roadmap/milestone-1d-identity-provider-portability.md` was updated with scope, decisions and verification.
-- Entra claim mappings, token version/audience, lifetime compatibility and future issuer-profile design remain unresolved.
-- No multi-issuer runtime support was added.
-- Reported verification: API suite **132 passed, 0 failed, 0 skipped**; API Release build **0 warnings, 0 errors**; `git diff --check` passed.
-- NuGet restore was blocked with `NU1301`. Successful tests/build used locally restored packages and isolated output directories. A stale-output run had two diagnostics mismatches; the fresh isolated build/test passed.
-- Only the two files above were changed by that increment.
-- Existing uncommitted README, roadmap, handoff and validation-checklist changes were preserved.
-- Reported branch: `feature/milestone-1c-oidc-authentication`.
-- Reported HEAD: `df108e2eb484fd7197072d031a94e132e972b68d`.
-- Nothing was staged or committed and no branch/remote operations were performed during that increment.
+- **M1D:** Synthetic provider-neutral contract and claim-mapping tests only. No Entra runtime support or multi-issuer mode.
+- **M2:** Protected `catalog.search`, compiled-in read-only query over synthetic catalog data; constrained schema validation and `agent:respond` authorization before execution. No file, shell, external-network or mutation capability.
+- **M3:** Small local JSON-RPC `tools/list` and approval-gated `tools/call`. Approval requires a different same-tenant `agent:admin` identity, expires after ten minutes and is single-use. This is not a general interoperable MCP client/transport.
+- **M4:** Versioned `catalog-results` GenUI contract and allowlisted React renderer. Unknown component names, versions and shapes rejected. Broader interactive components and model-generated UI are not implemented.
+- **M5:** Owner/tenant-scoped conversation store, bounded atomic local JSON-file provider, history endpoints and minimal tool outcome history. Single-process demo persistence only; not relational, encrypted or production-grade.
+- Security controls retained: `RejectAll` default, strict single issuer/audience, RS256, permission allowlists and loopback-only API binding.
+- No Entra configuration, Keycloak data, credentials or local environment files changed.
 
-**These are report-derived historical facts, not a substitute for fresh verification.** The branch, HEAD, current working tree, current tests and actual code must be inspected before continuing. Do not assume the report's HEAD is still current.
+### Reported verification
 
-## 3. Non-negotiable preservation and security rules
+- API Release build passed: 0 warnings, 0 errors.
+- API suite: **140 passed, 0 failed, 0 skipped**.
+- Frontend suite: **19 passed** across 3 files.
+- Frontend production build passed.
+- Keycloak provisioning Pester suite: **12 passed** using `Invoke-Pester -Script`, with process-scoped execution-policy bypass.
+- `git diff --check` passed.
+- Relative Markdown links passed.
+- Secret-pattern scan of changed and untracked files found no matches.
+- API health at `http://127.0.0.1:5081/api/health` and Vite-proxied health at `http://127.0.0.1:5173/api/health` returned HTTP 200.
+- .NET verification used existing local assets with `--no-restore`; no new NuGet restore was attempted after an earlier `NU1301`.
 
-1. Preserve all existing tracked changes, untracked files, local configuration and user data.
-2. Never run destructive Git operations: no reset, clean, stash, checkout, branch switch, rebase, force push, or deletion of user work.
-3. Do not stage, commit, push, merge, tag or publish from the local Codex session unless the user separately authorizes that exact operation. Saving this prompt to GitHub was separately authorized and has already been handled outside this execution.
-4. Never remove, reset or replace Keycloak realm data, users, passwords, Docker volumes, certificates or ignored `.env` files.
-5. Never expose secrets in code, logs, tests, docs, reports or source control.
-6. Do not weaken authentication, authorization, tenant isolation, validation or network restrictions to make a demo pass.
-7. No production credentials, real customer tenants or external identity-provider dependency.
-8. No arbitrary shell execution, arbitrary filesystem access, unrestricted network access, generated-code execution or unrestricted MCP trust.
-9. Do not label mocks, stubs, scaffolding or simulated integrations as production implementations.
-10. If a task is blocked, state the exact blocker, implement safe independent work and continue.
+### M6 blockers / unverified items
 
-## 4. Architecture and repository boundaries
+- Live OIDC discovery to `https://localhost:8443/realms/agent-platform/.well-known/openid-configuration` fails during TLS negotiation with Windows Schannel `SEC_E_NO_CREDENTIALS`.
+- TLS validation was not bypassed. **Do not bypass it.**
+- Docker CLI was unavailable in the reported environment.
+- Browser automation could not initialize its Node kernel assets.
+- No live login, post-restart browser history, approval workflow or browser logout was verified.
+- M6 is **not complete**.
 
-Preserve the established direction:
+### Reported local startup
 
-- .NET 10 Web API.
-- React + TypeScript + Vite frontend.
-- Semantic Kernel behind provider-neutral abstractions.
-- Pluggable model-provider abstraction.
-- Provider-neutral identity and authorization contracts.
-- MCP integration boundary.
-- Schema-driven GenUI contracts and renderer.
-- Provider-neutral persistence abstractions.
-- Apache License 2.0.
+```powershell
+# Keycloak, from repository root
+docker compose up -d --wait
 
-Maintain the three-repository strategy:
+# API
+$env:ASPNETCORE_ENVIRONMENT = "KeycloakLocal"
+dotnet run --project .\src\AgentPlatform.Api\AgentPlatform.Api.csproj --configuration Release -- --urls http://127.0.0.1:5081
 
-1. **agent-platform-core:** generic, provider-neutral foundation.
-2. **OpenUI renderer:** reusable model-agnostic UI framework.
-3. **Solutions Advisory enterprise implementation:** Azure, Entra ID, M365, SharePoint, Teams and business-specific integrations.
+# Frontend, from web\
+npm.cmd run dev -- --host 127.0.0.1
+```
 
-Do not introduce Azure or Icertis dependencies into the generic core. Do not create unnecessary services, frameworks or infrastructure.
+Existing ignored `web/.env.local` proxy target is reported as `http://127.0.0.1:5081`. Do not print, overwrite, commit or regenerate it. If services already occupy these ports, inspect and use existing processes; do not start duplicates.
 
-## 5. Continuous implementation sequence
+### Reported working-tree state
 
-### Layer 0 — Establish the real baseline
+Modified tracked files:
+- `README.md`
+- `docs/architecture/system-overview.md`
+- `docs/decisions/0008-tool-registry-and-execution-boundary.md`
+- `docs/development/codex-handoff.md`
+- `docs/development/setup.md`
+- `docs/roadmap/README.md`
+- `docs/security/security-baseline.md`
+- `src/AgentPlatform.Api/AgentPlatformApplication.cs`
+- `src/AgentPlatform.Api/Agents/AgentRequest.cs`
+- `src/AgentPlatform.Api/Agents/AgentResponse.cs`
+- `tests/AgentPlatform.Api.Tests/Security/OidcJwtAuthenticationIntegrationTests.cs`
+- `web/src/App.tsx`
 
-- Confirm repository root, branch, HEAD, remotes and complete worktree/index status.
-- Record tracked modifications and untracked files before edits.
-- Read all relevant ADRs, roadmap, security docs, architecture docs, README, handoff and validation checklist.
-- Inspect the latest M1D tests and roadmap increment.
-- Run a fresh baseline using isolated output paths where needed to avoid stale build artifacts.
-- Record exact commands and outcomes.
-- Preserve all user changes.
+New untracked implementation/tests reported under:
+- `src/AgentPlatform.Api/Persistence/`
+- `src/AgentPlatform.Api/Tools/`
+- `tests/AgentPlatform.Api.Tests/Persistence/`
+- `tests/AgentPlatform.Api.Tests/Tools/`
+- `web/src/genui/`
 
-### Layer 1 — Finish M1D identity-provider portability
+Pre-existing user changes also include:
+- Modified `docs/local-keycloak-validation-checklist.md`.
+- Untracked M1D plan `docs/roadmap/milestone-1d-identity-provider-portability.md`.
 
-The first increment added tests only. Do not mistake this for full M1D completion.
+Ignored `agent-platform-core.code-workspace`, local environment files and certificates were reported untouched.
 
-- Review the current identity abstraction and tests.
-- Confirm single-issuer enforcement and provider-neutral identity mapping.
-- Preserve issuer + subject as stable identity; validate tenant mapping.
-- Keep explicit permission allowlists.
-- Prove roles, groups, OAuth scopes and `scp` do not independently grant application permissions.
-- Keep authorization deny-by-default and tenant/resource isolation.
-- Verify malformed, missing and conflicting claims at the actual trusted authentication boundary. Do not claim detection of distinctions already collapsed by the selected JWT handler.
-- Document exact limitations of the selected IdentityModel/JWT processing pipeline.
-- Assess Entra compatibility synthetically: token version, issuer, subject, tenant ID, audience, signing keys, `scp` versus `roles`, permission mapping and token lifetime.
-- Do not introduce real Entra credentials, a real tenant, or multi-issuer runtime support without a separately approved design.
-- Resolve outstanding Entra mapping, token version/audience, lifetime compatibility and issuer-profile decisions as documented decisions or explicit deferred items—not guesses.
-- Preserve loopback-only binding and all existing accepted OIDC/JWT security controls.
-- Confirm local Keycloak user/admin authentication and authorization flows remain functional.
-- Keep authentication configuration fail-closed and immutable after startup unless an accepted ADR explicitly changes that.
+**Reconfirm every item. Do not assume this is still the current state.**
 
-### Layer 2 — M2: Actual read-only tool execution
+---
 
-Implement an actual tool lifecycle:
+## 3. Non-negotiable safety and Git rules
 
-- Tool metadata, registry, registration and discovery.
-- Strict JSON Schema input validation.
-- Execution engine and bounded outputs.
-- Read-only tool(s) that perform real local work.
-- Authorization before tool discovery where needed and always before execution.
-- Tenant and resource isolation.
-- Timeouts, cancellation, error normalization and audit events.
-- Tests for unauthorized, malformed, cross-tenant, timeout and failure paths.
+1. Preserve all tracked modifications, untracked files, ignored local configuration, secrets, certificates, Keycloak data and user data.
+2. No `reset`, `clean`, `stash`, branch switch, rebase, force push, deleting user files or other destructive operations.
+3. Do not stage, commit, push, merge, tag or publish from the local Codex session. No Git operations unless the user separately authorizes them.
+4. Do not change existing Keycloak realm/users/passwords, Docker volumes, certificates or ignored `.env` files to work around the issue.
+5. Never expose secrets or tokens in output or documentation.
+6. Never disable TLS validation, use insecure certificate callbacks, turn off issuer/audience/signature validation, or weaken authorization.
+7. Preserve `RejectAll` fail-closed behavior, RS256, exact issuer/audience checks, permission allowlists, tenant/resource isolation and loopback-only API binding.
+8. Do not add production Entra credentials, tenant dependencies or multi-issuer runtime support.
+9. Clearly label mocks, synthetic data, partial MCP support and demo-only persistence.
+10. If a blocker remains, record evidence and continue with independent safe work.
 
-No arbitrary command execution, unrestricted filesystem/network access or write-capable tools. Only explicitly registered, allowlisted and authorized tools may run.
+---
 
-### Layer 3 — M3: MCP and approvals
+## 4. Immediate execution plan
 
-Implement:
+### Step A — Inspect and protect the real state
 
-- MCP client/integration abstraction.
-- Local synthetic MCP server for development and automated tests.
-- Tool discovery and normalization into the platform registry.
-- Validated invocation and response handling.
-- Trust/allowlist boundary for MCP servers.
-- Authorization before approval and execution.
-- Approval/consent state flow where required.
-- Audit trail, timeouts, failures and execution status.
+- Confirm repository root, branch, HEAD, remotes, index/worktree status and ignored local configuration without printing secret contents.
+- Identify all pre-existing modifications and untracked paths.
+- Read the current source, ADRs, M1D roadmap, README, setup, handoff, security baseline and Keycloak validation checklist.
+- Inspect the actual M2–M5 implementation and tests. Verify the report matches the code.
+- Do not discard or overwrite any work.
+- Check whether the GitHub-hosted master prompt has advanced the remote branch independently; do not pull, merge or rebase automatically.
 
-Do not trust arbitrary remote MCP servers or permit MCP to bypass platform authorization. Demonstrate a local MCP tool discovery and authorized invocation.
+### Step B — Diagnose and resolve Keycloak TLS/OIDC discovery
 
-### Layer 4 — M4: Dynamic GenUI
+The immediate technical blocker is Schannel `SEC_E_NO_CREDENTIALS` during local HTTPS discovery on port 8443.
 
-Implement:
+Investigate systematically, without weakening TLS:
 
-- Versioned, validated UI response schemas.
-- Explicit component registry/allowlist.
-- Dynamic React renderer.
-- Cards, tables, forms, interactive inputs and charts/visualizations.
-- Loading, validation, empty and error states.
-- Safe UI actions connected to authorized backend operations.
-- Streaming where practical and compatible with the current design.
+1. Inspect Docker availability, running containers, compose status, port ownership and Keycloak logs.
+2. If Docker is unavailable, identify whether the intended local Keycloak container/runtime can be started safely; do not install software or change system-wide settings without user authorization.
+3. Inspect certificate file existence, certificate chain, SANs, issuer, validity, key/certificate pairing, server TLS configuration and client trust state. Never print private-key material.
+4. Determine whether the certificate is trusted by the Windows trust store and whether the server presents the expected certificate.
+5. Verify local name resolution and that `localhost` resolves as expected for the service.
+6. Test the TLS handshake and OIDC discovery endpoint using appropriate Windows-native tools and explain the exact failure stage.
+7. Make only the smallest repository-owned configuration fix if evidence supports it. Do not alter user certificates or trust stores silently.
+8. Do not use `DangerousAcceptAnyServerCertificateValidator`, disabled certificate validation, HTTP metadata for an HTTPS issuer, or any equivalent workaround.
+9. Re-test the exact discovery URL and validate issuer, endpoints and signing-key metadata against the configured issuer.
+10. If remediation requires a user/system trust action, provide the precise safe command/instructions and continue other verification while waiting.
 
-Never execute model-generated JavaScript, `eval`, arbitrary HTML or generated code. Keep the renderer reusable and separable for the future OpenUI repository.
+### Step C — Verify M1D through M5 implementation
 
-### Layer 5 — M5: Persistence and operations
+Do not expand scope indiscriminately. Confirm actual behavior and fill only material gaps:
 
-Implement:
+- **M1D:** tests prove identity mapping and explicit permission behavior; document Entra compatibility questions as unresolved/deferred. No Entra runtime implementation or multi-issuer support.
+- **M2:** catalog tool is genuinely executed, protected by `agent:respond`, schema validated, read-only and tenant-safe.
+- **M3:** local JSON-RPC tools/list and approval-gated tools/call are validated; approval is same-tenant, different admin identity, time-limited and single-use. Clearly document that this is a limited local protocol path, not general MCP interoperability. Test expiry, replay, wrong tenant, same approver/caller and unauthorized calls.
+- **M4:** `catalog-results` contract is validated and rendered only through the allowlist; invalid versions/shapes/components rejected. Document broader GenUI as future work.
+- **M5:** conversation history is owner/tenant scoped and survives API restart. Test atomic-write behavior and malformed/corrupt data handling. Document single-process JSON storage limitations. Do not introduce a database merely to satisfy an earlier aspirational prompt unless a real requirement or defect justifies it.
 
-- Provider-neutral persistence contracts.
-- A durable local database suitable for the developer workflow.
-- Conversation and message history.
-- Agent and tool execution history.
-- Schema migrations/initialization.
-- Configuration management without secrets in source control.
-- Structured logs and correlation.
-- Health/readiness endpoints with no sensitive operational disclosure.
-- Metrics/tracing where practical.
-- CI build/test workflows.
-- Docker/local development support.
-- Persistence, recovery and restart tests.
+Check that the actual agent request path composes orchestration, tool discovery, approval, execution and GenUI rather than exposing disconnected endpoints. Do not claim model-driven tool selection if the model is not actually involved.
 
-Data must survive application restart. Do not introduce infrastructure disproportionate to a local review build.
+### Step D — Verify actual M6 workflow
 
-### Layer 6 — M6: Integrated local end-to-end workflow
+After TLS/OIDC is working, perform live local verification with the existing Keycloak users:
 
-The complete application should support this real flow:
+1. Start or reuse Keycloak, API and frontend without duplicate processes.
+2. Confirm OIDC discovery and API health.
+3. Sign in as the existing local user.
+4. Confirm allowed user operations and denied admin operations.
+5. Exercise the real catalog search tool.
+6. Exercise MCP-style discovery and approval with the separate same-tenant admin identity.
+7. Verify approval cannot be replayed, used by the wrong tenant, or approved by the caller.
+8. Render the catalog GenUI response in the browser.
+9. Verify conversation/tool outcome history.
+10. Restart only the API process (not Keycloak data/volume) and verify persisted history is still retrievable.
+11. Verify logout and fresh login if possible.
+12. Capture exact browser/API evidence without exposing credentials or tokens.
 
-1. Start dependencies and application locally.
-2. Authenticate using the existing Keycloak setup.
-3. Open the React application.
-4. Start a conversation and submit a request.
-5. Execute the orchestration path through the provider abstraction.
-6. Discover and show only permitted tools.
-7. Request approval when required.
-8. Invoke an authorized read-only tool.
-9. Validate and return its structured result.
-10. Produce an agent response.
-11. Render a dynamic GenUI response.
-12. Persist conversation, messages and execution history.
-13. Retrieve prior conversations.
-14. Restart the application and verify history remains.
-15. Demonstrate denied access and tenant/resource isolation.
-16. Verify relevant audit events.
+If browser automation remains unavailable, use safe HTTP/API integration tests and clearly state that browser UX remains unverified. Do not claim a live browser demonstration.
 
-A mock model provider is acceptable for local demonstration only if clearly labelled. It must still exercise the real orchestration, authorization, tool execution, persistence and rendering paths. Do not simulate successful tool execution.
+### Step E — Final verification
 
-## 6. Local developer experience
+Re-run relevant tests/builds after any changes:
 
-Make the workflow straightforward on Windows.
-
-Provide a documented startup path, preferably a PowerShell script such as `scripts/dev.ps1`, that starts required local components without deleting or resetting existing state.
-
-Document:
-
-- Prerequisites and versions.
-- Start/stop commands.
-- Application URLs and ports.
-- Keycloak dependency and existing local-user/admin login flow.
-- Database initialization.
-- Health checks.
-- Test/build commands.
-- Troubleshooting and safe recovery.
-
-Do not silently change ports, Keycloak realm/client settings or existing local credentials.
-
-## 7. Verification requirements
-
-Run relevant checks after each layer and the full suite at the end:
-
-- Backend unit and integration tests.
-- Authentication, authorization and tenant-isolation tests.
-- Tool security and execution tests.
-- MCP discovery/invocation/approval tests.
-- GenUI contract and renderer tests.
-- Persistence and restart tests.
-- Frontend tests and production build.
-- Backend Release build.
-- Keycloak provisioning tests.
+- API Release build.
+- Full API suite.
+- Frontend tests.
+- Frontend production build.
+- Keycloak provisioning Pester suite if environment supports it.
 - `git diff --check`.
-- Secret/dependency/architecture checks appropriate to the repository.
+- Secret-pattern scan of changed/untracked files without printing secrets.
+- Relative Markdown links.
+- Live health and OIDC discovery checks.
+- End-to-end integration tests, including approval and persistence restart.
 
-For every command, report the exact command and actual result. Distinguish a successful `--no-restore` run using cached packages from a successful fresh NuGet restore. If restore fails with `NU1301`, report it as an environment/network limitation; do not imply a clean restore was verified. Use isolated output directories when stale binaries/assets could contaminate results.
+Use `--no-restore` only when required by the offline environment; report that a fresh NuGet restore was not verified. Never imply that cached assets prove a clean restore.
 
-Never delete failing tests, weaken assertions or hide warnings merely to obtain a green result.
+---
 
-## 8. Documentation and execution log
+## 5. Scope boundaries and honest completion criteria
 
-Keep docs aligned with implementation. Update:
+The following are acceptable limitations for this local review build if accurately labelled:
 
-- Root README and local setup instructions.
-- Architecture overview.
-- Roadmap and milestone status.
-- Relevant ADRs.
-- Security model and threat boundaries.
-- Identity-provider compatibility assessment.
-- Tool execution design.
-- MCP trust and approval flow.
-- GenUI schema/component documentation.
-- Persistence design.
-- Developer handoff.
-- Known limitations and production-readiness gaps.
+- M1D synthetic contract tests without Entra runtime support.
+- One configured OIDC issuer.
+- Synthetic catalog data.
+- Local JSON-RPC MCP-style integration rather than full MCP transport interoperability.
+- Limited `catalog-results` GenUI renderer rather than a broad component framework.
+- Single-process local JSON persistence rather than production database infrastructure.
+- Mock model provider, provided the real orchestration/security/tool/persistence/rendering paths are exercised.
 
-Maintain a concise execution log with completed layers, decisions, tests, blockers and a continuation checkpoint.
+Do not add large features simply to match an aspirational checklist when the smaller integrated demo can be verified safely. Prioritize a connected vertical slice and truthful documentation.
 
-## 9. Work discipline
+**M6 acceptance requires:** live Keycloak authentication and authorization; a real protected read-only tool execution; the approval-gated local MCP-style call; a rendered GenUI result; persisted conversation/tool history surviving API restart; and demonstrated denial paths. If any of these cannot be verified, M6 remains incomplete.
 
-For each layer:
+---
 
-1. Inspect current implementation and relevant decisions.
-2. Implement the smallest coherent change.
-3. Add/update tests.
-4. Run focused tests/build.
-5. Fix regressions.
-6. Update documentation.
-7. Review the diff, ensure no unrelated user changes were altered, and run `git diff --check`.
-8. Continue to the next layer without routine approval pauses.
-
-Do not stop at planning, scaffolding or documentation. Do not rebuild already working functionality without evidence it needs changing. Prefer integration and verification over disconnected feature stubs.
-
-If a genuine blocker prevents one layer, record it precisely and continue with independent work. If context or execution limits are reached, leave a precise checkpoint identifying completed work, remaining work, exact commands and known failures.
-
-## 10. Final acceptance report
+## 6. Final report format
 
 Report:
 
-### Repository state
-- Actual root, branch and starting/ending HEAD.
-- Starting and ending worktree/index status.
-- Changed files and preservation of pre-existing changes.
-- No Git history operations unless separately authorized.
+### Repository safety
+- Actual branch and HEAD.
+- Starting/ending index and worktree status.
+- Pre-existing changes preserved.
+- Files changed by this run.
+- Confirmation no unauthorized Git operations occurred.
 
-### Milestone classification
-For M1D, M2, M3, M4, M5 and M6 classify each item as:
-- Implemented and verified.
-- Partially implemented.
-- Mocked/simulated.
-- Deferred.
-- Blocked.
+### Layer status
+For M1D, M2, M3, M4 and M5: implemented/verified, partial, mocked or deferred.
 
-### Verification evidence
-- Exact commands and pass/fail/skip counts.
-- Build warnings/errors.
+For M6: complete only if every acceptance item above was exercised; otherwise incomplete with exact blockers.
+
+### TLS/OIDC diagnosis
+- Root cause supported by evidence.
+- Files/configuration changed, if any.
+- Whether OIDC discovery now succeeds.
+- Any manual trust/system action still required.
+
+### Verification
+- Exact commands and results/counts.
+- API/frontend/Pester tests and builds.
+- Health and OIDC discovery results.
+- Live browser/API flow evidence.
+- API restart persistence evidence.
 - Restore/network limitations.
-- Security and isolation tests.
-- Browser/local end-to-end verification actually performed.
 
-### Local runbook
-- Prerequisites.
-- Exact startup and shutdown commands.
-- URLs.
-- Login flow using existing local test users without printing passwords.
-- End-to-end demonstration steps.
+### Runbook and remaining gaps
+- Exact startup/shutdown commands.
+- URLs and existing test-user flow (never include passwords).
+- Known security, MCP, GenUI, persistence and production-readiness limitations.
+- Anything not verified.
 
-### Gaps and readiness
-- Outstanding implementation.
-- Security limitations.
-- Provider limitations.
-- Operational and production-readiness gaps.
-- Items not verified.
-
-Do not claim M6 complete unless the end-to-end flow has actually been exercised. Do not claim production readiness based on a local demonstration.
+Do not report success based solely on unit tests, health checks or a mock response.
 
 ---
 
 ## Definition of success
 
-I can open the repository on Windows, start the system using documented instructions, authenticate with Keycloak, submit an agent request, discover and execute an authorized read-only tool (including the local MCP path), see a dynamically rendered GenUI response, and retrieve persisted conversation history after restarting the application.
+A user can start the local system with the documented commands, authenticate through the real local Keycloak OIDC provider, submit a request, execute the protected catalog tool, complete the separate-admin approval flow, see the validated GenUI result, and retrieve the conversation/tool history after restarting the API.
 
-**Start by inspecting the actual repository state and the latest M1D increment. Then execute the remaining implementation continuously through M6. Do not return only a plan.**
+**Start by inspecting the actual dirty working tree and diagnosing the Keycloak TLS/OIDC discovery failure. Then complete and verify the connected M6 path. Do not rebuild already implemented layers or return only a plan.**

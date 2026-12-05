@@ -224,20 +224,20 @@ These are user-confirmed screenshot results. Automated tests now cover local ses
 
 ### Automated checks completed in this run
 
-- [x] API Release test suite: **142 passed, 0 failed, 0 skipped**. Includes synthetic HTTP coverage for owner-scoped conversation creation/tool history, admin-only same-tenant approval queue, requester-only approval status, pre-approval conflict, same-tenant different-admin approval, and single-use replay rejection.
-- [x] API Release build: **0 warnings, 0 errors**. Build/test outputs were directed to a separate directory because the running API process locked its existing Release DLL/apphost.
-- [x] Frontend tests: **21 passed across 4 files**, including workspace-shell smoke coverage.
-- [x] Frontend production build succeeded.
-- [x] Keycloak provisioning Pester tests: **12 passed**.
-- [ ] Live Keycloak browser login, request, approval, GenUI, and post-restart history were not run. The browser automation kernel could not initialize (`failed to write kernel assets: The system cannot find the path specified. (os error 3)`).
+- [x] API Release test suite (`dotnet test --configuration Release --no-restore`): **142 passed, 0 failed, 0 skipped**. Includes synthetic HTTP coverage for owner-scoped conversation creation/tool history, admin-only same-tenant approval queue, requester-only approval status, pre-approval conflict, same-tenant different-admin approval, and single-use replay rejection.
+- [x] API Release build (`dotnet build --configuration Release --no-restore`): **0 warnings, 0 errors**. (`--no-restore` used; no fresh NuGet restore claim is implied.)
+- [x] Frontend tests (`npm.cmd test -- --run`): **21 passed across 4 files**, including workspace-shell smoke coverage.
+- [x] Frontend production build (`npm.cmd run build`): succeeded.
+- [x] Keycloak provisioning Pester 3.4.0 tests (run on host with process-scoped execution policy bypass; mocked REST): **12 passed, 0 failed, 0 skipped**.
+- [ ] Live Keycloak browser login, request, approval, GenUI, logout, and post-restart history remain **PENDING**. Browser automation (`chrome_devtools` MCP) could not connect because Chrome remote debugging (`DevToolsActivePort`) was unavailable.
 
 ### Current local services and TLS recheck
 
-- [x] `http://127.0.0.1:5173/` returned HTTP 200.
-- [x] API `/api/health` at port 5081 returned HTTP 200; `/api/health` through Vite returned HTTP 200.
-- [x] Keycloak TCP port 8443 was reachable.
-- [ ] A fresh Windows PowerShell OIDC discovery request failed during TLS receive; `curl.exe` reported Schannel `SEC_E_NO_CREDENTIALS` and HTTP status 000. Docker CLI was unavailable, so container health/logs could not be independently checked from this shell. This latest result supersedes prior successful discovery evidence for current-state decisions.
-- [ ] The API process on 5081 was deliberately left running and was not restarted. It holds its existing Release outputs open and does not include the additive API routes from this work. Do not use the new workspace approval/conversation surfaces against 5081 until the current Keycloak TLS backchannel issue is resolved and the API is restarted with the updated build.
+- [x] Docker CLI is available; `agent-platform-core-keycloak-1` (`quay.io/keycloak/keycloak:26.8.2`) is running and healthy on `127.0.0.1:8443`, serving the local revocation-capable certificate (`server-revocation.fullchain.pem`) issued by `Agent Platform Local Development CA` (installed in `CurrentUser\Root`, backup preserved under `%LOCALAPPDATA%\AgentPlatformCore\backups\keycloak-tls-20261205-195506\`).
+- [x] Local CRL server on `127.0.0.1:8765` returned HTTP 200 (`605` bytes; `Next Update: Dec 12 14:27:22 2026 GMT`, no revoked certs).
+- [x] Strict TLS + online revocation checks succeeded from Windows host: `X509Chain` (`RevocationMode=Online`) built `True`, `.NET HttpClient` (`CheckCertificateRevocationList=$true`) fetched OIDC discovery, `curl.exe -vI` returned `HTTP/1.1 200 OK` without insecure/no-revoke flags, and `Invoke-RestMethod` confirmed `issuer=https://localhost:8443/realms/agent-platform` and JWKS (`2` keys).
+- [x] Replaced the stale `19:46:33` API process on port `5081` with the rebuilt Release API (`ASPNETCORE_ENVIRONMENT=KeycloakLocal`, `OIDC-JWT` profile, content root `src/AgentPlatform.Api`). Port `5080` had no listener and was untouched.
+- [x] Live HTTP checks on the restarted `5081` API and Vite (`5173`): `GET /health`, `GET /api/health`, `GET http://127.0.0.1:5173/`, and `GET http://127.0.0.1:5173/api/health` all returned **200**; unauthenticated `GET /api/user`, `GET /api/admin`, `GET /api/conversations`, `POST /api/conversations`, `GET /api/mcp/approvals`, `POST /api/agent/responses`, `POST /api/tools/invoke`, `POST /api/mcp`, and `POST /api/mcp/approvals` all returned **401**; CORS allowed `http://127.0.0.1:5173` and denied `http://evil.example`.
 
 ### UI and workflow implementation status
 
@@ -247,11 +247,22 @@ These are user-confirmed screenshot results. Automated tests now cover local ses
 - [x] API now exposes a same-tenant `agent:admin` pending-approval queue, requester/tenant-scoped request status and protected conversation creation. Approved execution is shown only after the requester reads `approved`; pending/expired/consumed execution conflicts, identity/tenant mismatch remains forbidden, and replay is rejected.
 - [x] Conversation-associated read-only tool outcomes are stored in the existing bounded JSON conversation document and returned only through owner/tenant-scoped history.
 - [ ] The old diagnostic log for `AP-0354B0F8AB5C4DE5` records only `POST /api/mcp`; it does not preserve caller or approval state. Current source and regression tests demonstrate the premature-call path: the former UI enabled a call immediately after creating a pending approval and the API correctly denied it. The exact historical approval state cannot be reconstructed from the safe log.
-- [ ] Separate live `local-user` and `local-admin` browser sessions, actual admin approval, browser GenUI rendering, and history retrieval after restarting the API remain pending. Do not treat synthetic API tests or store recreation tests as live browser/process-restart evidence.
+- [ ] Separate live `local-user` and `local-admin` browser sessions, actual admin approval, browser GenUI rendering, live logout, and history retrieval after restarting the 5081 API remain **PENDING**. Do not treat synthetic API tests or store recreation tests as live browser/process-restart evidence.
 
-### Safe continuation
+### Manual browser verification steps (to complete M6)
 
-1. Restore Keycloak TLS/OIDC discovery with chain and revocation validation enabled; do not alter certificates or trust stores without the required authorization and preservation steps.
-2. Confirm the API profile is `OIDC-JWT`, build/restart only port 5081 from `src/AgentPlatform.Api` with `KeycloakLocal`, and recheck health plus anonymous `/api/user` 401.
-3. In the browser, test user catalog search + GenUI; separately sign in as `local-admin` to approve; return to the original requester to execute once and inspect history.
-4. Restart only the API and reopen the same conversation. Capture HTTP outcomes without credentials or token contents.
+1. Confirm Keycloak (`8443`), CRL server (`8765`), updated API (`5081`), and Vite (`5173`) remain running.
+2. Open `http://127.0.0.1:5173` in Chrome and verify `API connected`.
+3. Sign in as `local-user`:
+   - In **Tools**, verify `catalog.search` metadata loads from `tools/list`.
+   - In **Workspace**, send a mock-agent message and run **Run read-only search**; verify the allowlisted `catalog-results` GenUI card renders and the conversation appears in **History**.
+   - Click **Request admin approval**, copy/note the Approval ID (shown as `pending`), and verify **Execute once** is not yet enabled.
+   - Sign out as `local-user` and confirm the app returns to the signed-out view (optionally verify `https://localhost:8443/realms/agent-platform/account` prompts for sign-in).
+4. Sign in as `local-admin` (or a separate browser profile):
+   - Verify **Admin console** appears in navigation; probe `/api/user` (**200**) and `/api/admin` (**200**).
+   - Open **Approvals**, locate `local-user`'s pending request, and click **Approve as separate administrator**.
+   - Sign out as `local-admin`.
+5. Sign back in as `local-user`:
+   - Check the approval status (now `approved`), click **Execute approved call once**, and verify `catalog-results` GenUI renders and a second click / replay is rejected (`409 Conflict`).
+   - Open **History** and confirm the conversation and tool execution record appear.
+6. Restart only the API process on port `5081`, refresh/re-authenticate in the browser as `local-user`, open **History**, and confirm the saved conversation and tool execution history reopen cleanly.

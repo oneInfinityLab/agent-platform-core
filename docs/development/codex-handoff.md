@@ -2,7 +2,31 @@
 
 This file records accepted project decisions and current work state. Read it together with the linked repository documents before editing.
 
-## Current execution state (2026-12-05)
+## Current execution state (2026-12-05 — M6 TLS, build, and 5081 API restart verified; browser checks pending)
+
+This section supersedes the stale current-state statements in the earlier snapshots below (including prior references to `df108e2` with uncommitted work and the earlier `SEC_E_NO_CREDENTIALS`/Docker-unavailable blocker). Historical entries below are preserved as historical records.
+
+- **Git baseline:** Branch `feature/milestone-1c-oidc-authentication` is at `6dabffc6c614b4d65350e585b14f0711e336da57` (4 local commits ahead of `origin/feature/milestone-1c-oidc-authentication`: `5be2131`, `e2a02cf`, `d083df0`, `6dabffc`; local branch `feature/hybrid-ux-m6-demo` points to the same commit; `docs/implementation/M6-AGENT-HANDOFF.md` is present as an untracked handoff file). The four local commits and all local data (`%LOCALAPPDATA%\AgentPlatformCore\conversations.json` and Keycloak Docker volume) are preserved untouched.
+- **Implemented (local-demo scope):** Authenticated read-only `catalog.search` capability (`POST /api/tools/invoke`) over compiled-in synthetic catalog data; local JSON-RPC `tools/list`/`tools/call` subset (`/api/mcp`) with distinct same-tenant `agent:admin` approval (`/api/mcp/approvals`), 10-minute expiration, and single-use execution; one versioned allowlisted `catalog-results` GenUI renderer; and provider-neutral `IConversationStore` backed by a bounded local JSON file with owner/tenant-scoped conversation creation/history (`/api/conversations`). This remains a bounded local demo, not a general MCP client, database-backed persistence, or production-ready system. M1D remains synthetic contract/test coverage only.
+- **Live TLS, CA/CRL, and Keycloak infrastructure (verified on host):**
+  - `Agent Platform Local Development CA` is installed in the Windows current-user `Root` trust store; original `compose.yaml` and `mkcert` files are backed up under `%LOCALAPPDATA%\AgentPlatformCore\backups\keycloak-tls-20261205-195506\`.
+  - Docker container `agent-platform-core-keycloak-1` (`quay.io/keycloak/keycloak:26.8.2`) is running and healthy (`127.0.0.1:8443`), serving `server-revocation.fullchain.pem` from `%LOCALAPPDATA%\AgentPlatformCore\oidc-ca-20261205-195506\` (SAN `DNS:localhost`, `IP:127.0.0.1`, Server Authentication EKU, CRL Distribution Point `http://127.0.0.1:8765/agent-platform-dev.crl`).
+  - Local CRL server (`serve-crl.js` on `127.0.0.1:8765`) returns HTTP 200 (`605` bytes; `Last Update: Dec 5 14:27:22 2026 GMT`, `Next Update: Dec 12 14:27:22 2026 GMT`, no revoked certificates).
+  - Strict TLS + online revocation validation succeeded: `X509Chain` (`RevocationMode=Online`, `RevocationFlag=EntireChain`) built `True`; `.NET HttpClient` (`CheckCertificateRevocationList=$true`) fetched OIDC discovery; `curl.exe -vI` returned `HTTP/1.1 200 OK` without insecure/no-revoke flags; `Invoke-RestMethod` confirmed exact `issuer=https://localhost:8443/realms/agent-platform` and JWKS (`2` keys).
+- **Automated tests & builds (freshly rerun):**
+  - API Release build (`dotnet build src/AgentPlatform.Api/AgentPlatform.Api.csproj --configuration Release --no-restore`): **0 warnings, 0 errors** (`--no-restore` used because sandboxed NuGet access to user `NuGet.Config` was denied; no fresh NuGet restore claim is implied).
+  - API Release tests (`dotnet test tests/AgentPlatform.Api.Tests/AgentPlatform.Api.Tests.csproj --configuration Release --no-restore`): **142 passed, 0 failed, 0 skipped** (synthetic HTTP/token/store tests).
+  - Frontend tests (`npm.cmd test -- --run` in `web`): **21 passed across 4 files**.
+  - Frontend production build (`npm.cmd run build` in `web`): succeeded (`tsc --noEmit && vite build`).
+  - Keycloak provisioning Pester 3.4.0 suite (`Invoke-Pester` on host with process-scoped execution policy bypass): **12 passed, 0 failed, 0 skipped** (mocked REST; `Should Throw` was already replaced in `d083df0`; running inside the restricted sandbox fails due to Pester 3.4.0 console-buffer access `0x5`).
+- **Updated API on port 5081 (live-verified at API/HTTP level):**
+  - Stopped only the stale API process (PID `38308`, built `19:46:33`) on `127.0.0.1:5081` (port `5080` had no listener) and launched the rebuilt Release binary from `src/AgentPlatform.Api` with `ASPNETCORE_ENVIRONMENT=KeycloakLocal` on `http://127.0.0.1:5081`. Startup logs confirm `Authentication profile OIDC-JWT is active in environment KeycloakLocal` and content root `src\AgentPlatform.Api`.
+  - Verified `GET /health` -> 200, `GET /api/health` -> 200, `GET http://127.0.0.1:5173/` -> 200, `GET http://127.0.0.1:5173/api/health` -> 200; unauthenticated `GET /api/user`, `GET /api/admin`, `GET /api/conversations`, `POST /api/conversations`, `GET /api/mcp/approvals`, `POST /api/agent/responses`, `POST /api/tools/invoke`, `POST /api/mcp`, `POST /api/mcp/approvals` all return **401**; CORS allows `http://127.0.0.1:5173` and rejects `http://evil.example`.
+- **Blocked / Pending (M6 is NOT yet complete):**
+  - Browser automation (`chrome_devtools` MCP) could not connect because Chrome remote debugging (`DevToolsActivePort`) was unavailable at `C:\Users\PhantomAxis\AppData\Local\Google\Chrome\User Data\DevToolsActivePort`.
+  - Live browser end-to-end verification remains **PENDING** against the updated 5081 API: `local-user` and `local-admin` Keycloak sign-in, endpoint permission checks, protected `catalog.search` + GenUI rendering, distinct-admin approval + single-use `tools/call` execution, Keycloak logout / post-logout session checks, and conversation persistence across an actual API process restart.
+
+## Historical snapshot: earlier M1D/M5 state (2026-12-05, superseded above)
 
 This section is the current status and supersedes the historical v0.1.0 snapshot and older handoff-state entries below.
 

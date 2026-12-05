@@ -421,3 +421,18 @@ The user has exhausted the available Codex token budget and authorized a handove
 **Important:** First inspect the local worktree and create a local checkpoint commit containing only verified Codex-authored implementation changes. Preserve pre-existing user modifications and untracked files; do not stage everything. Local commit is authorized; pushing is not. Then recover the existing TLS/Keycloak runtime, rebuild/restart the stale API, and complete the actual browser acceptance flow. The runbook contains the exact reported file list, recovery sequence, security restrictions and M6 acceptance criteria.
 
 The latest Codex implementation remains locally reported as dirty/uncommitted at the last known HEAD. A GitHub documentation commit does not commit or transfer those local source changes. The takeover agent must work in the actual local repository to checkpoint them.
+
+
+## Branching correction — dedicated M6 feature branch (2026-12-05)
+
+The repository's default branch is `main`; `develop` is the integration branch. Existing feature branches include `feature/solution-skeleton` and `feature/milestone-1c-oidc-authentication`.
+
+A dedicated branch, **`feature/m6-finalization`**, has now been created from the latest remote tip of `feature/milestone-1c-oidc-authentication` (`8fc5d4281e3d6e0481d1aa55478495dc28f60c0e`). Use `feature/m6-finalization` for the takeover and remaining M6 work.
+
+The last reported local Codex HEAD (`df108e2eb484fd7197072d031a94e132e972b68d`) is an ancestor of that remote tip. The remote milestone branch contains 13 commits after that local HEAD, with the compare response showing five changed documentation paths. The Codex source changes are still reported as uncommitted locally and are not part of the remote branch automatically.
+
+**Local migration is still required:** commit only verified Codex-authored changes on the current local branch; fetch origin; create/check out local `feature/m6-finalization` tracking `origin/feature/m6-finalization`; cherry-pick the Codex checkpoint commit; verify both handoff docs and source changes are present. Preserve unrelated user changes. Do not push unless explicitly authorized. Do not claim local branch migration until the user-side repository confirms it.
+
+Branch model: `main` = stable/release; `develop` = integration; `feature/*` = isolated work. After M6 acceptance/review, merge the feature into `develop`; promote `develop` to `main) only through the release process. No merge to develop/main is authorized during this handoff.
+
+See [M6 Agent Handoff](M6-AGENT-HANDOFF.md) for exact local checkpoint and migration steps.

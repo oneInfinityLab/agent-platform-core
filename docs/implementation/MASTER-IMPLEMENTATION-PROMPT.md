@@ -7,6 +7,25 @@
 
 > This document is the authoritative execution contract. Always inspect the actual repository and local environment first. This report is historical evidence, not permission to assume the current branch, HEAD, files or runtime state.
 
+
+### Latest verification update — TLS diagnosis and M6 still blocked
+
+The most recent Codex verification report states:
+
+- Branch: `feature/milestone-1c-oidc-authentication`; HEAD: `df108e2eb484fd7197072d031a94e132e972b68d`.
+- The local Keycloak container reports healthy. API health on `127.0.0.1:5081` and Vite-proxied health on `127.0.0.1:5173` both return HTTP 200. Unauthenticated `/api/user` returns HTTP 401.
+- Windows curl reports `CRYPT_E_NO_REVOCATION_CHECK`; PowerShell reports `SEC_E_NO_CREDENTIALS` during local OIDC discovery.
+- The local leaf certificate and mkcert root were reported valid, but neither advertises CRL or OCSP revocation metadata. The current Windows user's root store does not contain the mkcert root.
+- Node.js returned HTTP 200 for discovery with the existing public mkcert root explicitly supplied as a trust anchor, and the expected issuer was observed. This is diagnostic only: it does not prove Windows Schannel, the .NET API, or browser TLS works, and it does not establish revocation checking.
+- No certificate, trust-store, Keycloak, repository, or Git changes were made. TLS validation was not bypassed.
+- API Release build succeeded with 0 warnings/errors; API tests 140/140 passed; frontend tests 19/19 passed; frontend production build succeeded.
+- Pester 3.4.0 reported 11 passed and 1 failed at the tenant-protection `Should Throw` assertion. A direct invocation of the same function did throw the expected tenant-mismatch error. The provisioning implementation and test were not changed.
+- `git diff --check` passed.
+- Browser automation was unavailable. No live user/admin login, connected approval flow, GenUI browser rendering, or persistence across an actual API restart was verified.
+- The working tree remained dirty and unchanged; no repository files or Git history were modified.
+
+**Status remains M6 incomplete.** Treat the above as evidence from that run, not guaranteed current state; re-check before acting.
+
 ---
 
 ## 1. Mission and immediate priority
@@ -128,7 +147,7 @@ Ignored `agent-platform-core.code-workspace`, local environment files and certif
 
 ### Step B — Diagnose and resolve Keycloak TLS/OIDC discovery
 
-The immediate technical blocker is Schannel `SEC_E_NO_CREDENTIALS` during local HTTPS discovery on port 8443.
+The immediate technical blocker is Windows Schannel/curl revocation and trust handling during local HTTPS discovery on port 8443. Latest diagnostics include curl `CRYPT_E_NO_REVOCATION_CHECK`, PowerShell `SEC_E_NO_CREDENTIALS`, absent CRL/OCSP metadata on the local leaf/root certificates, and a mkcert root absent from the current user's root store. Node discovery succeeds only when the public mkcert root is explicitly supplied; this does not validate the Windows/.NET/browser path.
 
 Investigate systematically, without weakening TLS:
 
@@ -141,7 +160,9 @@ Investigate systematically, without weakening TLS:
 7. Make only the smallest repository-owned configuration fix if evidence supports it. Do not alter user certificates or trust stores silently.
 8. Do not use `DangerousAcceptAnyServerCertificateValidator`, disabled certificate validation, HTTP metadata for an HTTPS issuer, or any equivalent workaround.
 9. Re-test the exact discovery URL and validate issuer, endpoints and signing-key metadata against the configured issuer.
-10. If remediation requires a user/system trust action, provide the precise safe command/instructions and continue other verification while waiting.
+10. Do not assume importing the existing mkcert root alone fixes this: the reported certificates have no CRL/OCSP revocation metadata, and curl explicitly reports `CRYPT_E_NO_REVOCATION_CHECK`. Establish which Windows revocation policy/provider is failing and whether the certificate-generation approach can produce a chain compatible with the required Windows revocation checks. Do not invent CRL/OCSP endpoints or suppress revocation checking.
+11. If a safe fix requires a new local development CA/certificate, first explain the impact and request user authorization before changing trust stores or replacing local certs. Preserve current certs, Keycloak data and local configuration; do not silently rotate them.
+12. If remediation requires a user/system trust action, provide precise safe instructions and continue independent verification while waiting.
 
 ### Step C — Verify M1D through M5 implementation
 
@@ -182,7 +203,7 @@ Re-run relevant tests/builds after any changes:
 - Full API suite.
 - Frontend tests.
 - Frontend production build.
-- Keycloak provisioning Pester suite if environment supports it.
+- Keycloak provisioning Pester suite if environment supports it. The latest environment had Pester 3.4.0 and reported 11 passed / 1 failed at a `Should Throw` tenant-protection assertion, while direct invocation threw as expected. Reproduce the failure, determine whether it is a Pester-version/assertion compatibility issue or a real defect, and make the smallest test-only compatibility correction if justified. Do not upgrade or install modules system-wide without user authorization; report the exact Pester version and result.
 - `git diff --check`.
 - Secret-pattern scan of changed/untracked files without printing secrets.
 - Relative Markdown links.

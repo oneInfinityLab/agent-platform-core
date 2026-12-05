@@ -177,3 +177,40 @@ Provide:
 - Remaining blockers and exact commands needed from the user.
 
 **M6 is complete only when the real authenticated browser workflow, separate-admin approval, protected tool execution, GenUI rendering, logout/authorization checks and history persistence after API restart have been exercised. Build/test success alone is insufficient.**
+
+
+## Branching correction — M6 has its own feature branch
+
+Repository metadata was checked on 2026-12-05:
+
+- Default branch: `main`
+- Integration branch: `develop`
+- Existing foundation branch: `feature/solution-skeleton`
+- Existing implementation branch: `feature/milestone-1c-oidc-authentication`
+- New M6 handoff branch: `feature/m6-finalization`
+
+The latest remote head of `feature/milestone-1c-oidc-authentication` at handoff preparation was `8fc5d4281e3d6e0481d1aa55478495dc28f60c0e`. The last reported local Codex HEAD `df108e2eb484fd7197072d031a94e132e972b68d` is an ancestor of that remote head; the remote branch contains 13 commits after that local HEAD, and the comparison reports five changed documentation paths. The latest local source implementation changes are still reported as uncommitted and are not included in the GitHub branch merely because the docs were committed.
+
+**The dedicated branch `feature/m6-finalization` has now been created on GitHub from the current remote tip of `feature/milestone-1c-oidc-authentication`.** It is the target branch for the M6 handoff and remaining finalization work. It is not based directly on `develop`, because the M6 work depends on the in-progress M1C and subsequent implementation already present on the milestone branch.
+
+### Required local branch migration (preserve all changes)
+
+1. On the existing local checkout, inspect branch, HEAD, status, index, and diffs.
+2. Commit only the verified Codex-authored implementation changes on the current local branch, preserving unrelated/pre-existing user changes.
+3. Fetch from origin and verify `origin/feature/m6-finalization` points to the expected handoff base.
+4. Create/check out a local `feature/m6-finalization` tracking branch from `origin/feature/m6-finalization`.
+5. Cherry-pick the Codex checkpoint commit onto `feature/m6-finalization`. This is a non-destructive transfer of the checkpoint onto the new M6 branch; resolve only genuine conflicts and preserve all unrelated work. Do not reset, clean, stash, or force-push.
+6. Verify the M6 branch contains both the remote handoff docs and the Codex source checkpoint. Keep any unrelated pre-existing work separate and report it.
+7. Do not push the source checkpoint or M6 branch unless the user explicitly authorizes pushing.
+
+The current remote branch has been created, but the user's local checkout has **not** been switched. Do not claim the local branch migration is complete until verified there.
+
+### Branching model going forward
+
+- `main`: stable/release-ready baseline.
+- `develop`: integration branch for completed, reviewed feature work.
+- `feature/*`: isolated milestone/feature work.
+- `feature/m6-finalization`: current active branch for M6 completion.
+- Merge completed feature work into `develop` only after acceptance and review; promote `develop` to `main` through the project's release process.
+
+Do not merge M6 into `develop` or `main` as part of this handoff.

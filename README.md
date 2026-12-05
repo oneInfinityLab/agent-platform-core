@@ -2,7 +2,7 @@
 
 A provider-neutral, extensible foundation for secure AI agent applications and ecosystems. Designed to run locally and self-hosted first, while keeping enterprise integrations composable and optional.
 
-> **Status:** Development shell with a React frontend, .NET API, and provider-neutral orchestration backed by a local mock model. An optional Semantic Kernel chat completion adapter, immutable tool metadata registry, constrained input validation, and a deny-by-default trusted identity/authorization boundary are implemented. The default identity validator rejects all credentials; no production identity provider or JWT validation is configured. The API rejects agent requests without a trusted identity. Resource ownership uses a synthetic in-memory lookup. Tool execution, MCP execution, and GenUI are not implemented. Reverse-proxy support is out of scope.
+> **Status:** Development shell with a React frontend, .NET API, and provider-neutral orchestration backed by a local mock model. An optional Semantic Kernel chat completion adapter, immutable tool metadata registry, constrained input validation, and a deny-by-default trusted identity/authorization boundary are implemented. Milestone 1C adds ASP.NET Core JwtBearer/OIDC discovery for one deployment-configured issuer and audience; absent OIDC settings, the explicit `RejectAll` scheme rejects every credential. No production issuer is configured in this repository. Resource ownership uses synthetic in-memory data. Tool execution, MCP execution, and GenUI are not implemented. Reverse-proxy support is out of scope; the listener remains loopback-only.
 
 ## Goals
 
@@ -57,13 +57,13 @@ See [System Architecture](docs/architecture/system-overview.md).
 | Storage | Provider-neutral interfaces | Local implementation for development |
 | Enterprise | Optional adapters | Not required for generic core |
 
-The API uses the mock provider by default. The optional Semantic Kernel adapter consumes a host-registered chat completion service; this repository does not include a vendor connector. See [Development Setup](docs/development/setup.md).
+The API uses the mock provider by default. The optional Semantic Kernel adapter consumes a host-registered chat completion service; this repository does not include a vendor connector. A local-only Keycloak realm, OIDC PKCE frontend, and explicit user/admin authorization demo are included. User-confirmed browser screenshots verify login, API connectivity, expected user/admin authorization, and permitted mock-agent requests for both demo accounts; logout and post-logout rejection remain pending. See [Development Setup](docs/development/setup.md).
 
 ## Current implementation and long-term plan
 
-The architecture image below describes the **intended long-term platform**, not a claim that every box is implemented. Today, this repository contains the React + TypeScript + Vite frontend, .NET 10 API and mock agent flow, provider-neutral model abstraction and optional Semantic Kernel adapter, tool metadata/schema validation, and the fail-closed authentication/authorization scaffold with synthetic in-memory resource ownership. The API exposes a public health endpoint and binds to loopback while the reject-all validator is active.
+The architecture image below describes the **intended long-term platform**, not a claim that every box is implemented. Today, this repository contains the React + TypeScript + Vite frontend, .NET 10 API and mock agent flow, provider-neutral model abstraction and optional Semantic Kernel adapter, tool metadata/schema validation, and a fail-closed authorization boundary. JwtBearer/OIDC is implemented for one explicitly configured HTTPS issuer/audience, while the no-configuration default is `RejectAll`. The API exposes a public liveness endpoint and remains loopback-only even when OIDC is configured. Local demo endpoints exercise explicit user/admin permissions. User-confirmed browser screenshots verify both accounts and permitted mock-agent requests; logout and post-logout rejection remain pending. Resource ownership is synthetic and in-memory.
 
-Production JWT/OIDC authentication, persistent ownership storage, tool execution, MCP execution, and the schema-driven GenUI renderer are not implemented. Reverse-proxy protection is not implemented. Go and Rust remain optional future specialized services, introduced only if a clear need justifies them.
+No production issuer or deployment-specific claim map is configured here. Persistent ownership storage, tool execution, MCP execution, and the schema-driven GenUI renderer are not implemented. Reverse-proxy protection is not implemented, and loopback binding is not a complete network security boundary if a local proxy, container mapping, or host ingress exposes the API. Go and Rust remain optional future specialized services, introduced only if a clear need justifies them.
 
 ### Long-term architecture diagram
 

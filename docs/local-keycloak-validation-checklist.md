@@ -1,0 +1,199 @@
+# Local Keycloak and OIDC Validation Checklist
+
+Use this checklist for a fresh local run. A checked automated test is not equivalent to a live browser/provider check. Record date, commit, environment, and safe outcomes (status codes/error references only); never record credentials, access/refresh tokens, authorization codes, cookies, or private keys.
+
+Legend: **PASS (reported)** means a prior test report exists and should be rerun; **PENDING** means no current-run evidence is available; **N/A** means outside this milestone.
+
+## 1. Repository and safety
+
+- [ ] Confirm you are in the actual repository and on the intended feature branch.
+- [ ] Preserve all pre-existing modified/untracked files.
+- [ ] Confirm `.env`, `web/.env.local`, and generated certs are not being added to source control.
+- [ ] Confirm API is configured for loopback only and local Keycloak binds `127.0.0.1`.
+- [ ] Confirm no tool/MCP execution route is enabled.
+
+## 2. Infrastructure health — PASS (user-confirmed)
+
+From repository root, PowerShell:
+
+```powershell
+docker compose up -d --wait
+docker compose ps
+```
+
+- [x] Keycloak Docker health check reports healthy (**user-confirmed**).
+- [ ] Compose is using the intended pinned image (default `quay.io/keycloak/keycloak:26.8.2`).
+- [ ] Keycloak host port is loopback-only; do not expose it to a LAN/public interface.
+- [ ] Inspect `docker compose logs --tail 100 keycloak` only for safe startup errors; do not share secrets.
+
+Health is recorded from the user's confirmation; it was not re-run during this documentation update.
+
+## 3. TLS and OIDC discovery — discovery PASS (user-confirmed)
+
+- [ ] Run `./scripts/Setup-KeycloakTls.ps1`; verify trusted `mkcert` CA and generated local certs.
+- [ ] Do not bypass browser/.NET certificate validation.
+- [x] OIDC discovery at `https://localhost:8443/realms/agent-platform/.well-known/openid-configuration` succeeded (**user-confirmed**).
+- [ ] Compare the metadata issuer exactly with API/frontend configuration (discovery success was confirmed; exact comparison is pending).
+- [ ] Confirm frontend authority, API issuer, and metadata issuer match exactly.
+- [ ] Confirm client requests `openid profile email`, those client scopes exist, and no invalid-scope callback occurs.
+- [ ] Confirm client redirect URI/origin exactly match `http://127.0.0.1:5173/auth/callback` and `http://127.0.0.1:5173`.
+
+Do not capture or paste callback query parameters if they contain authorization codes or state.
+
+## 4. Provisioning safety — Pester PASS and live provisioning PASS (user-confirmed)
+
+- [x] Pester tests cover missing attributes property, empty attributes, unrelated attributes, exact permission replacement, tenant mismatch, required actions, and password assignment policy. **10 passed, 0 failed, 0 skipped (user-confirmed).**
+- [ ] Check Pester is installed, then run `scripts/tests/KeycloakDemoUserProvisioning.Tests.ps1`.
+- [ ] If execution policy blocks the test, use a process-scoped PowerShell bypass only; do not change machine/user policy.
+- [ ] Confirm test uses mocks and does not connect to live Keycloak.
+- [x] `./scripts/Initialize-KeycloakUsers.ps1` completed successfully against live local Keycloak (**user-confirmed**).
+- [x] `local-user` and `local-admin` profiles were updated and their explicit application permissions synchronized (**user-confirmed**).
+- [x] Provisioning ran without `-ResetPasswords`; existing passwords were preserved (**user-confirmed**).
+- [ ] If creating new accounts, complete the secure interactive initial temporary password prompt.
+- [ ] Verify existing permanent passwords remain usable after a normal no-reset provisioning rerun; do this only through an authorized local login, never by printing/storing passwords.
+- [ ] Verify tenant mismatch is rejected and unrelated attributes remain unchanged.
+- [ ] Verify exact app permissions: `local-user` = `agent:user`, `agent:respond`; `local-admin` = `agent:user`, `agent:admin`, `agent:respond`.
+- [ ] Verify role assignment does not substitute for the explicit permission claim.
+
+The **10/10** Pester tests used mocked REST and did not themselves connect to Keycloak. The successful live provisioning is a separate user-confirmed check. It does not prove either existing password was used in a successful browser login.
+
+## 5. API and frontend startup — automated build/test PASS (reported); local browser outcomes user-confirmed in §6
+
+API terminal, repository root:
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = "KeycloakLocal"
+dotnet run --project src/AgentPlatform.Api/AgentPlatform.Api.csproj -- --urls http://127.0.0.1:5080
+```
+
+Frontend terminal, repository root:
+
+```powershell
+Copy-Item web/.env.example web/.env.local
+Set-Location web
+npm install
+npm run dev
+```
+
+- [ ] Confirm API starts successfully with local OIDC settings and loopback URL.
+- [ ] Confirm `GET http://127.0.0.1:5080/api/health` returns 200 without a token.
+- [ ] Confirm Vite frontend at `http://127.0.0.1:5173` and `/api` proxy reaches API.
+- [ ] Confirm missing token is not fabricated; protected calls require current in-memory access token.
+- [ ] Confirm no token appears in browser storage, logs, copied diagnostics, or console output.
+
+### Health and fallback authorization regression
+
+- [x] `GET /health` returns **200** without a token (covered by API integration test after the fix).
+- [x] `GET /api/health` remains anonymous and returns **200** without a token.
+- [x] `GET /api/user` returns **401** without a token.
+- [x] An authenticated identity without `agent:user` receives **403** from `/api/user`.
+- [x] Admin and agent permission regression tests remain in the full API suite.
+
+Verified 2026-12-05: the full API test suite passed **126/126**, and `dotnet build src/AgentPlatform.Api/AgentPlatform.Api.csproj --configuration Release` succeeded with **0 warnings and 0 errors**. These automated integration-test results are not a substitute for the separate live browser/API authentication checks below.
+
+## 6. Browser authentication and permissions — VERIFIED (user-confirmed screenshots, 2026-12-05)
+
+- [x] Live `agent-platform-web` has `agent-platform-subject` attached as a default scope with one Subject (`sub`) mapper (**read-after-write verified**). No user/credential/role/permission data was changed.
+
+Obtain a fresh login token after this update before checking the protected API. Updating the realm import alone does not change an existing persistent realm. Keep live claim inspection limited to claim names, presence, counts, and outcomes; never print or save the token.
+
+Using the real local demo accounts, without recording credentials or tokens:
+
+- [x] `local-user`: dashboard/login and API-connected indicator succeeded; `/api/user` returned **200**; `/api/admin` returned **403** as expected; permitted mock-agent request succeeded (**user-confirmed from browser screenshots**).
+- [x] `local-admin`: dashboard/login and API-connected indicator succeeded; `/api/user` and `/api/admin` returned **200**; permitted mock-agent request succeeded (**user-confirmed from browser screenshots**).
+- [ ] Sign out; confirm the in-memory session is cleared and a protected operation after logout is rejected. **Pending; not represented as verified.**
+- [ ] Confirm expired/missing in-memory session leads to sign-in recovery guidance.
+- [ ] Confirm denied access produces actionable 403 guidance and a safe diagnostic reference.
+- [ ] Confirm validation error displays field-level guidance where applicable.
+
+The earlier HAR showed protected API calls without an Authorization header and 401 responses. Later fresh browser screenshots confirm the local login and protected user/admin/mock-agent outcomes above. These results are user-confirmed, not independently captured in this session. They verify local Keycloak/OIDC authentication and authorization only; they do not establish production identity-provider or deployment readiness.
+
+## 7. Automated regression verification — PASS (reported; rerun)
+
+From repository root:
+
+```powershell
+dotnet build src/AgentPlatform.Api/AgentPlatform.Api.csproj --configuration Release
+dotnet test tests/AgentPlatform.Api.Tests/AgentPlatform.Api.Tests.csproj --configuration Release
+Push-Location web
+npm test -- --run
+npm run build
+Pop-Location
+```
+
+- [x] .NET Release build: 0 warnings, 0 errors (**reported**).
+- [x] API tests for the current claim-integrity fix: 126 passed (**2026-12-05**, synthetic token/metadata tests; no real Keycloak tokens).
+- [x] Frontend tests: 14 passed (**reported**).
+- [x] Frontend production build succeeded (**reported**).
+- [x] Keycloak provisioning Pester tests: 10 passed, 0 failed, 0 skipped (**reported**, mocked API).
+- [x] `git diff --check`: exit 0 (**reported**; line-ending warnings were present).
+- [x] Reran API Release tests/build for the current claim-integrity fix. Frontend and Pester suites were not rerun because no frontend or provisioning code changed in this task.
+
+## 8. Milestone 1C acceptance and boundaries
+
+- [x] Fresh local Keycloak login reached protected API operations successfully for both accounts (**user-confirmed screenshots**); automated token-validation tests separately cover configured validation rules.
+- [x] Demonstrate local explicit permission outcomes: user gets user access/admin denial; admin gets user/admin access; permitted mock-agent requests succeed (**user-confirmed screenshots**).
+- [ ] Demonstrate diagnostic reference and correlation on both API failure and frontend network failure.
+- [x] Account provisioning and password preservation in the existing realm are recorded as user-confirmed in §4; `-ResetPasswords` was not used.
+- [ ] Verify logout, post-logout rejection, and token-expiry recovery through the browser.
+- [ ] Keep loopback binding enforced; no reverse proxy/forwarded-header support.
+- [ ] Keep one issuer/audience per deployment; no production identity integration implied.
+- [ ] Keep tool/MCP execution disabled.
+- [ ] Do not describe the sample as production-ready.
+
+## 9. Safe shutdown
+
+- [ ] Stop only API/frontend processes with Ctrl+C.
+- [ ] Stop Keycloak while preserving realm/users with `docker compose down`.
+- [ ] Do not use `docker compose down -v` as routine cleanup: it deletes the named Keycloak database volume and realm data.
+
+## 10. Automated and infrastructure verification record (2026-12-05)
+
+- [x] API claim-integrity/security regression suite — latest recorded **129/129 passed**; synthetic tokens/test metadata, not live tokens.
+- [x] API Release build — **0 warnings, 0 errors**.
+- [x] Frontend tests — **14/14 passed**; production build succeeded.
+- [x] Provisioning Pester suite — latest recorded **12/12 passed**, process-scoped policy bypass only.
+- [x] Live OIDC discovery succeeded with TLS validation; live `agent-platform-subject` scope association was read-after-write verified.
+- [x] Rebuilt API smoke checks on loopback port 5081: `/health` and `/api/health` 200 anonymously; `/api/user` and `/api/admin` 401 without credentials.
+- [x] Frontend root and Vite `/api/health` proxy returned 200; the user separately confirmed the API-connected indicator in browser screenshots.
+- [x] Fresh authenticated browser/API results for both accounts and mock-agent authorization are user-confirmed in §6.
+- [ ] Logout and post-logout rejection remain pending.
+- [ ] Independently verify Keycloak container health in this shell; Docker CLI was unavailable. Prior user-confirmed health result remains documented.
+
+No live account or password changes were made during those checks. No token was decoded, logged, or persisted. The later user-confirmed fresh authorization flows in §6 supersede the earlier note that a new flow was still required after the subject-scope change.
+
+## 11. Browser verification handoff — API on port 5081
+
+The Vite proxy target is configurable through `VITE_API_PROXY_TARGET`. The committed example defaults to `http://127.0.0.1:5080`; this local checkout's ignored `web/.env.local` override points to `http://127.0.0.1:5081`. Vite was started from `web`, and `http://127.0.0.1:5173/api/health` returned **200** on 2026-12-05. The backend `/health` and `/api/health` routes on 5081 also returned **200**. Do not stop the existing API process on port 5080.
+
+The initial 5081 launch reported `KeycloakLocal` but used the repository root as the content root. Since `appsettings.KeycloakLocal.json` is in `src/AgentPlatform.Api`, it was not loaded and the API correctly fell back to `RejectAll`. Only the API process previously started for port 5081 was restarted; port 5080 was not touched. The corrected startup uses the API project directory as the working/content root:
+
+```powershell
+Push-Location C:\Projects\2026\Presales Agent\agent-platform-core\src\AgentPlatform.Api
+$env:ASPNETCORE_ENVIRONMENT = "KeycloakLocal"
+dotnet .\bin\Release\net10.0\AgentPlatform.Api.dll --urls http://127.0.0.1:5081
+Pop-Location
+```
+
+Verified on 2026-12-05: startup log reports **OIDC-JWT**, environment `KeycloakLocal`, and content root `src/AgentPlatform.Api`. `/health` and `/api/health` return **200**, unauthenticated `/api/user` returns **401**, and `/api/health` through Vite at `http://127.0.0.1:5173/api/health` returns **200**. The API remains bound to loopback. Vite uses the ignored local `web/.env.local` proxy override for port 5081.
+
+User-confirmed fresh browser checks:
+
+1. `local-user`: dashboard/login and API connected; `/api/user` 200; `/api/admin` 403; permitted mock-agent request succeeded.
+2. `local-admin`: dashboard/login and API connected; `/api/user` 200; `/api/admin` 200; permitted mock-agent request succeeded.
+
+These are user-confirmed screenshot results. Logout, in-memory session clearing, and rejection after logout remain pending. Do not capture credentials or token contents.
+
+## 12. local-admin authorization correction — live configuration fixed
+
+- [x] Confirmed the API mapper/policies use `app_permissions` as the exact external claim and `agent_platform_permission` as the application claim; only explicitly allowlisted permission values grant access.
+- [x] Confirmed live `agent-platform-api` scope is attached and its user-attribute mapper emits multivalued `app_permissions` in access tokens.
+- [x] Root cause confirmed: Keycloak User Profile did not define `tenant_id` or `app_permissions`; both live accounts therefore had neither attribute, and the default unmanaged-attribute policy ignored the attempted values.
+- [x] Added both as managed attributes with administrator-only view/edit; `app_permissions` is multivalued. Existing profile configuration was preserved.
+- [x] Re-synchronized existing `local-user` and `local-admin` accounts without `-ResetPasswords`; read-after-write verified `tenant_id=local`, user permissions `agent:user,agent:respond`, and admin permissions `agent:user,agent:admin,agent:respond`.
+- [x] Added structured 403 logs containing diagnostic reference, status, error code, and operation without credentials or identity values. The historical `AP-CE0673CCA01F4759` was not present in the captured logs and cannot be correlated retrospectively.
+- [x] API Release test suite: **129 passed, 0 failed, 0 skipped**; Release build: **0 warnings, 0 errors**.
+- [x] Keycloak provisioning Pester suite: **12 passed, 0 failed** (process-scoped execution-policy bypass; mocked REST).
+- [x] After restart, the 5081 API reports `OIDC-JWT` in `KeycloakLocal`; `/api/health` returns 200, unauthenticated `/api/user` returns 401, and Vite `/api/health` returns 200.
+- [x] Fresh browser login and live protected API checks for both accounts and mock-agent requests — user-confirmed in §6.
+- [ ] Logout and post-logout protected-operation rejection remain pending.

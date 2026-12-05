@@ -27,12 +27,13 @@ Prove generic core locally before introducing enterprise-specific services or an
 **Exit criterion:** a developer can run locally, submit a request, invoke an explicitly registered read-only tool, and render a validated structured response without Azure or OpenUI.
 
 ## Milestone 2 — Security and extensibility
-- [ ] Milestone 1C: OIDC/JWT authentication implementation (policy proposed in ADR-0010; implementation pending approval). One issuer/audience per deployment, RS256, 60-second clock skew, explicit issuer-specific claim mappings, immutable startup configuration, and loopback-only binding throughout. Reject-all remains the default; tool and MCP execution stay disabled.
-- [x] Middleware-only identity creation with restricted `AuthenticatedIdentity` construction; default validator rejects all credentials (no production identity provider or JWT validation is configured).
+- [ ] Milestone 1C completion. Verified backend: standard JwtBearer 10.0.15/OIDC discovery (IdentityModel 8.19.2), strict single-issuer/audience validation, RS256, expiration/not-before, 60-second skew, immutable settings, explicit permission maps, duplicate-claim integrity, issuer-qualified identity, authorization, simulated HTTPS OIDC/JWKS, and key rotation/removal behavior. Added local Keycloak Compose/realm provisioning, PKCE React login, loopback-only CORS, and explicit user/admin permission endpoints. User-confirmed browser checks cover login, API connectivity, expected permissions and mock-agent requests for both accounts; independent Compose/container verification and logout/post-logout rejection remain pending. No deployment issuer is configured by default. Removed keys may remain trusted in an existing instance cache until refresh/restart; per-instance proof is required. Loopback remains unconditional; tool and MCP execution stay disabled.
+- [x] Explicit `RejectAll` authentication scheme when OIDC configuration is absent; partial or invalid OIDC configuration fails startup.
+- [x] Standard JwtBearer authentication and provider-neutral identity mapping verified against a local HTTPS discovery/JWKS issuer; production deployment configuration is not supplied.
 - [x] Deny-by-default operation authorization with owner/tenant lookup from the in-memory `IResourceOwnershipLookup`.
 - [x] Kestrel HTTP tests for 401/403, body spoofing, cross-user/tenant denial, protected mock behavior, and log redaction.
 - [ ] Prompt-injection and tool-abuse tests.
-- [x] Loopback binding enforced from registered trusted-validator and authorizer capabilities; unsafe configuration paths fail closed while reject-all is active. Reverse-proxy support is out of scope.
+- [x] Unconditional loopback-only binding regardless of authentication configuration; URL, environment, port, Kestrel configuration, programmatic listener and guard-replacement tests pass. Reverse-proxy support is out of scope, and loopback is not a complete network security boundary if another local proxy/container ingress exposes the API.
 - [ ] Rate limits, timeouts, bounded tool loops, and request limits.
 - [ ] Redacted audit/telemetry contracts.
 - [ ] Dependency scanning, secret scanning, SBOM workflow.

@@ -75,9 +75,9 @@ This image describes the intended platform, not the current implementation. It i
 
 ## Implemented today versus intended
 
-**Implemented in this repository:** React + TypeScript + Vite frontend; .NET 10 health and mock-backed agent API; provider-neutral `IModelProvider` with a mock provider and optional Semantic Kernel adapter; immutable tool metadata and constrained schema validation; trusted-identity/authorization scaffolding that rejects all credentials by default; loopback binding enforcement; and an immutable in-memory resource ownership lookup. The health endpoint is public.
+**Implemented in this repository:** React + TypeScript + Vite frontend; .NET 10 health and mock-backed agent API; provider-neutral `IModelProvider` with a mock provider and optional Semantic Kernel adapter; immutable tool metadata and constrained schema validation; standard ASP.NET Core JwtBearer/OIDC discovery for one deployment-configured HTTPS issuer and audience; explicit reject-all authentication when OIDC settings are absent; deny-by-default authorization; loopback binding enforcement; and an immutable in-memory resource ownership lookup. The health endpoint is public and liveness-only. No real issuer or deployment claim map is configured in this repository.
 
-**Intended but not implemented:** production JWT/OIDC identity validation; persistent resource ownership; tool execution; MCP execution; versioned GenUI contracts and renderer; production deployment, proxy protection, and enterprise integrations. No production readiness is claimed.
+**Intended but not implemented:** production issuer configuration and operational deployment; persistent resource ownership; tool execution; MCP execution; versioned GenUI contracts and renderer; proxy protection; and enterprise integrations. No production readiness is claimed.
 
 ## Core and adapter rules
 

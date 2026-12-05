@@ -8,6 +8,23 @@
 > This document is the authoritative execution contract. Always inspect the actual repository and local environment first. This report is historical evidence, not permission to assume the current branch, HEAD, files or runtime state.
 
 
+## Execution priority override — complete the Hybrid UX in one delivery
+
+The user has explicitly changed the delivery preference: do **not** stop after Phase 1 and do not ask for approval between UX phases. Target the complete, usable Hybrid UX and end-to-end local demo in one focused Codex execution, reusing existing implementation and minimizing token/time consumption.
+
+This override changes delivery sequencing, not security or Git safety:
+- Execute the reality check, fix the evidenced 403/integration defects, and implement the Agent Workspace, Tools, Approvals, History and Developer/Admin Console in the same delivery.
+- Wire all screens to existing backend contracts/services. Add only the smallest safe API/read-model capability where a required screen genuinely has no existing backend surface; document every addition and test its authorization/tenant isolation.
+- Complete the actual user and admin journeys: login, conversation, protected catalog search, structured GenUI result, approval request, separate same-tenant admin approval, single-use execution, history, API restart persistence and logout.
+- Verify role/permission denial paths, wrong-tenant/self-approval/replay/expiry behavior where implemented.
+- Run full API/frontend/Pester/build checks and browser verification where available.
+- Do not stop after a plan, a UI mock, Phase 1, or a green unit-test suite. Continue through all UX areas and end-to-end verification in the same execution unless a real external blocker prevents it.
+- Optimize for fast completion: reuse current components and styles, avoid new dependencies unless essential, omit speculative features, and prioritize the smallest complete coherent product.
+- If browser automation is unavailable, use the best available real browser/manual verification instructions and API integration tests, but explicitly mark browser-only acceptance as unverified. Never claim end-to-end success without evidence.
+- Report all screens implemented, exact flows verified, test results, changed files, remaining blockers and a concise runbook.
+
+The detailed phase breakdown in HYBRID-UX-IMPLEMENTATION-PLAN.md remains the scope reference, but the user has authorized completing all phases in one delivery rather than pausing after each phase.
+
 ## Approved product direction — Hybrid UX (2026-12-05)
 
 The user selected **Hybrid: Agent Workspace + Developer/Admin Console**, with a **modern enterprise** visual direction. The approved detailed scope and phased implementation plan is:

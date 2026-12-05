@@ -101,7 +101,9 @@ Using the real local demo accounts, without recording credentials or tokens:
 
 - [x] `local-user`: dashboard/login and API-connected indicator succeeded; `/api/user` returned **200**; `/api/admin` returned **403** as expected; permitted mock-agent request succeeded (**user-confirmed from browser screenshots**).
 - [x] `local-admin`: dashboard/login and API-connected indicator succeeded; `/api/user` and `/api/admin` returned **200**; permitted mock-agent request succeeded (**user-confirmed from browser screenshots**).
-- [ ] Sign out; confirm the in-memory session is cleared and a protected operation after logout is rejected. **Pending; not represented as verified.**
+- [x] Automated frontend tests for both demo-account identities confirm local session clearing, no follow-up protected fetch without authentication, signed-out state after remount, and initiation of a new sign-in redirect. The API suite verifies unauthenticated protected calls return **401**. These are automated checks, not browser logout evidence.
+- [ ] Live browser logout through Keycloak, post-logout rejection, and fresh login again for both accounts remain pending.
+- [ ] Replaying a previously issued self-contained access token after logout is not revoked immediately; it may remain valid until expiration. Immediate individual-token revocation is deferred by ADR-0010.
 - [ ] Confirm expired/missing in-memory session leads to sign-in recovery guidance.
 - [ ] Confirm denied access produces actionable 403 guidance and a safe diagnostic reference.
 - [ ] Confirm validation error displays field-level guidance where applicable.
@@ -157,7 +159,7 @@ Pop-Location
 - [x] Rebuilt API smoke checks on loopback port 5081: `/health` and `/api/health` 200 anonymously; `/api/user` and `/api/admin` 401 without credentials.
 - [x] Frontend root and Vite `/api/health` proxy returned 200; the user separately confirmed the API-connected indicator in browser screenshots.
 - [x] Fresh authenticated browser/API results for both accounts and mock-agent authorization are user-confirmed in §6.
-- [ ] Logout and post-logout rejection remain pending.
+- [ ] Live Keycloak browser logout and post-logout checks remain pending; automated local session behavior is covered in §6.
 - [ ] Independently verify Keycloak container health in this shell; Docker CLI was unavailable. Prior user-confirmed health result remains documented.
 
 No live account or password changes were made during those checks. No token was decoded, logged, or persisted. The later user-confirmed fresh authorization flows in §6 supersede the earlier note that a new flow was still required after the subject-scope change.
@@ -182,7 +184,7 @@ User-confirmed fresh browser checks:
 1. `local-user`: dashboard/login and API connected; `/api/user` 200; `/api/admin` 403; permitted mock-agent request succeeded.
 2. `local-admin`: dashboard/login and API connected; `/api/user` 200; `/api/admin` 200; permitted mock-agent request succeeded.
 
-These are user-confirmed screenshot results. Logout, in-memory session clearing, and rejection after logout remain pending. Do not capture credentials or token contents.
+These are user-confirmed screenshot results. Automated tests now cover local session clearing and unauthenticated follow-up behavior; real Keycloak browser logout and re-login remain pending. Replaying an already-issued self-contained JWT is not immediately revoked under the accepted policy. Do not capture credentials or token contents.
 
 ## 12. local-admin authorization correction — live configuration fixed
 
@@ -196,4 +198,4 @@ These are user-confirmed screenshot results. Logout, in-memory session clearing,
 - [x] Keycloak provisioning Pester suite: **12 passed, 0 failed** (process-scoped execution-policy bypass; mocked REST).
 - [x] After restart, the 5081 API reports `OIDC-JWT` in `KeycloakLocal`; `/api/health` returns 200, unauthenticated `/api/user` returns 401, and Vite `/api/health` returns 200.
 - [x] Fresh browser login and live protected API checks for both accounts and mock-agent requests — user-confirmed in §6.
-- [ ] Logout and post-logout protected-operation rejection remain pending.
+- [ ] Live Keycloak browser logout and post-logout protected-operation checks remain pending; automated local session behavior is covered in §6.

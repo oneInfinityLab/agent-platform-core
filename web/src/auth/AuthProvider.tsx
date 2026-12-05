@@ -53,7 +53,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(() => ({
     user, loading, error, configured: Boolean(oidcManager),
     login: async () => { if (!oidcManager) return; setError(null); try { await oidcManager.signinRedirect(); } catch { setError(fromOidcError("discovery_error", "oidc-discovery-or-login")); } },
-    logout: async () => { if (!oidcManager) return; try { await oidcManager.signoutRedirect(); } catch { setError(fromOidcError("logout_failure", "logout")); } },
+    logout: async () => {
+      if (!oidcManager) return;
+      try { await oidcManager.signoutRedirect(); }
+      catch {
+        // A redirect can fail before oidc-client-ts reaches its normal removeUser call.
+        try { await oidcManager.removeUser(); } catch { /* Keep the React session closed even if storage cleanup fails. */ }
+        setUser(null);
+        setError(fromOidcError("logout_failure", "logout"));
+      }
+    },
     getAccessToken: async () => {
       if (!oidcManager) return null;
       const current = await oidcManager.getUser();

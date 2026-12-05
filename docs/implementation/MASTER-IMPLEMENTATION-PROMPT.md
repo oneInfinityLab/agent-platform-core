@@ -8,6 +8,29 @@
 > This document is the authoritative execution contract. Always inspect the actual repository and local environment first. This report is historical evidence, not permission to assume the current branch, HEAD, files or runtime state.
 
 
+## Approved product direction — Hybrid UX (2026-12-05)
+
+The user selected **Hybrid: Agent Workspace + Developer/Admin Console**, with a **modern enterprise** visual direction. The approved detailed scope and phased implementation plan is:
+
+- [Hybrid UX Scope & Implementation Plan](HYBRID-UX-IMPLEMENTATION-PLAN.md)
+
+This is now the UX execution contract. Key decisions:
+- One React application, one identity system, one API/backend and one agent runtime; two role-aware experiences.
+- Default landing experience is the Agent Workspace: conversations, real execution status, validated structured results and history.
+- Developer/Admin Console exposes existing tool metadata, safe operational diagnostics, identity/access summaries and approvals.
+- Approvals and History are first-class navigation areas; approval UI must use the existing backend approval path.
+- Reuse existing Keycloak/OIDC, authorization, orchestration, catalog.search, limited MCP-style approval path, allowlisted catalog-results GenUI and owner/tenant-scoped persistence.
+- Do not invent API routes/contracts or show mock responses as real agent execution.
+- Phase 0 must inspect the actual dirty local checkout and trace the current screenshot's 403 from browser action through API policy and orchestration. Verify the actual authenticated identity and effective permission mapping without exposing tokens.
+- Phase 1 delivers the usable Workspace and proves a real local-user catalog interaction in the browser. Do not proceed to Phase 2/3 until this works.
+- Phase 2 delivers backend-connected Approvals and History, including separate-admin approval and persistence across API restart.
+- Phase 3 delivers the Developer/Admin Console using existing safe backend data.
+- Phase 4 hardens accessibility, responsiveness, errors, tests and demo evidence.
+- Preserve all current security, tenant-isolation, local data and Git safety rules. No backend rebuild, new database, broad MCP implementation, Entra expansion, Azure/Icertis dependency, or unrelated infrastructure work is authorized by this UX decision.
+
+**Immediate next task:** execute Phase 0 of the UX plan, diagnose the existing 403 and map the current frontend/backend contracts. Then implement only the smallest Phase 1 changes needed to make the actual Workspace flow work. The current screenshot is not an acceptable final product experience. M6 remains incomplete until the live acceptance criteria are demonstrated.
+
+
 ### Latest verification update — local TLS remediation successful; M6 still incomplete (2026-12-05)
 
 The latest Codex report confirms that local Keycloak TLS/OIDC backchannel remediation was completed without disabling certificate validation or revocation checking.

@@ -87,3 +87,31 @@ h1 {
   color: #7a8595;
   font-size: 0.82rem;
 }
+
+button {
+  margin-top: 16px;
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 9px;
+  background: #3148c4;
+  color: white;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+button.secondary { background: #596579; }
+button.link-button { background: transparent; color: #3148c4; padding-left: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 20px; }
+form { display: grid; gap: 8px; margin-top: 24px; }
+form label { font-weight: 650; }
+textarea { min-height: 88px; padding: 10px; border: 1px solid #c9d1dd; border-radius: 8px; font: inherit; resize: vertical; }
+.error { color: #a83a20; }
+.result { padding: 12px; border-radius: 8px; background: #f1f3f6; }
+.diagnostic { margin: 18px 0; padding: 16px; border: 1px solid #efc4b7; border-radius: 10px; background: #fff7f4; color: #60291c; }
+.diagnostic h2 { margin: 0 0 8px; font-size: 1.1rem; }
+.diagnostic p { line-height: 1.45; }
+.diagnostic__actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.diagnostic__actions button { margin-top: 4px; }
+.diagnostic__details { overflow-wrap: anywhere; white-space: pre-wrap; font-size: .82rem; }
+.field-errors { color: #a83a20; }
+button:disabled { opacity: .55; cursor: wait; }

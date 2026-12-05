@@ -3,9 +3,48 @@
 **Repository:** `oneInfinityLab/agent-platform-core`  
 **Working branch reported by latest Codex run:** `feature/milestone-1c-oidc-authentication`  
 **Local path:** `C:\\Projects\\2026\\Presales Agent\\agent-platform-core`  
-**Latest incorporated report:** M1D test increment plus partial M2–M5 implementation; M6 explicitly not verified.
+**Latest incorporated report:** 2026-12-05 TLS remediation and strict OIDC discovery successful; API 141/141 and Pester 12/12 passed; M6 explicitly not verified.
 
 > This document is the authoritative execution contract. Always inspect the actual repository and local environment first. This report is historical evidence, not permission to assume the current branch, HEAD, files or runtime state.
+
+
+### Latest verification update — local TLS remediation successful; M6 still incomplete (2026-12-05)
+
+The latest Codex report confirms that local Keycloak TLS/OIDC backchannel remediation was completed without disabling certificate validation or revocation checking.
+
+**Certificate and revocation**
+- A local development CA and localhost server certificate were created. The certificate has SANs DNS:localhost and IP:127.0.0.1, server-authentication EKU, and a signed CRL distribution point at http://127.0.0.1:8765/agent-platform-dev.crl.
+- The CRL responder returned the signed DER CRL. Windows online chain building succeeded.
+- A strict .NET request to the live Keycloak discovery URL returned HTTP 200 with the expected issuer. Schannel curl and PowerShell discovery also returned HTTP 200. A strict OpenSSL live handshake with the CA and CRL returned verification code 0; the presented certificate matched the candidate.
+- The API OIDC handler explicitly enables CheckCertificateRevocationList; a regression test covers this policy.
+- The new root was installed in CurrentUser\\Root only. No machine-wide trust-store change was made.
+- Keycloak uses read-only mounts from the local TLS Compose override for the new full-chain certificate and server key. The existing agent-platform-core_keycloak-data volume was retained; no realm or Keycloak data was reset.
+- Original certificate/CA material and compose.yaml were backed up under %LOCALAPPDATA%\\AgentPlatformCore\\backups\\keycloak-tls-20261205-195506. The backup directory is current-user restricted; reported hashes match all five originals. Original certificate files remain unchanged.
+- CA, certificate, private keys, CRL server and Compose override are under %LOCALAPPDATA%\\AgentPlatformCore\\oidc-ca-20261205-195506. Do not commit or expose these files or private keys.
+- **Operational expiry:** the current CRL expires 2026-12-12 14:27 UTC. The loopback CRL responder on port 8765 must be running before the API performs revocation-checked OIDC requests, and the CRL must be renewed before expiry.
+- certutil -urlfetch -verify reported the leaf revocation check passed and exited 0, but also printed an incomplete-chain diagnostic. Record this nuance; do not overstate that command as an entirely clean chain report. Current-user chain build, strict .NET, Schannel curl and strict OpenSSL live checks succeeded.
+
+**API and test verification**
+- API Release build: passed, 0 warnings and 0 errors.
+- API tests: 141/141 passed.
+- Provisioning Pester tests: 12/12 passed. The tenant-protection assertion was changed to compare the exact exception message because Pester 3.4.0 under PowerShell 7.6.4 failed Should Throw even for a trivial throw probe; the guard itself threw the expected exception.
+- git diff --check: passed.
+- API and Vite-proxied health: HTTP 200. Anonymous /api/user and /api/admin: HTTP 401.
+- Keycloak container healthy; OIDC discovery returned HTTP 200 through Windows TLS and strict .NET.
+- API was rebuilt/restarted on port 5081 with KeycloakLocal / OIDC-JWT; no OIDC metadata/TLS errors were reported.
+
+**Files changed in this remediation**
+- src/AgentPlatform.Api/AgentPlatformApplication.cs
+- tests/AgentPlatform.Api.Tests/Security/OidcJwtAuthenticationIntegrationTests.cs
+- scripts/tests/KeycloakDemoUserProvisioning.Tests.ps1
+
+**M6 remains incomplete.** Browser automation could not initialize (failed to write kernel assets: The system cannot find the path specified). No real local-user/local-admin login, catalog search, separate-admin approval, browser GenUI rendering, or conversation persistence across an authenticated API restart was verified. Existing persistence tests cover store recreation, not the full authenticated restart scenario.
+
+**Reported repository state:** branch feature/milestone-1c-oidc-authentication; HEAD df108e2eb484fd7197072d031a94e132e972b68d. Existing dirty and untracked work was preserved. No staging, commits, pushes, merges or branch changes occurred.
+
+**Reported startup sequence:** start the loopback CRL responder on port 8765 first, then run Docker Compose with the TLS override, then start the API in KeycloakLocal on port 5081, then start Vite. The exact commands and local certificate directory are in the Codex handoff/report; re-check actual paths and process state before running them. Do not assume services or the CRL responder survive a reboot.
+
+**Next priority:** keep the CRL responder and certificate chain healthy, then complete and verify the actual browser/user/admin M6 workflow in the existing demo guide. Do not repeat TLS remediation or rebuild M1D–M5 absent a newly demonstrated defect. M6 can be marked complete only after all acceptance criteria in this document are exercised.
 
 
 ### Latest verification update — TLS diagnosis and M6 still blocked

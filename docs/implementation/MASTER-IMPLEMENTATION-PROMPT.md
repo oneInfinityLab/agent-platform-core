@@ -410,3 +410,14 @@ Do not report success based solely on unit tests, health checks or a mock respon
 A user can start the local system with the documented commands, authenticate through the real local Keycloak OIDC provider, submit a request, execute the protected catalog tool, complete the separate-admin approval flow, see the validated GenUI result, and retrieve the conversation/tool history after restarting the API.
 
 **Start by inspecting the actual dirty working tree and diagnosing the Keycloak TLS/OIDC discovery failure. Then complete and verify the connected M6 path. Do not rebuild already implemented layers or return only a plan.**
+
+
+## Handover to Antigravity / Claude Code
+
+The user has exhausted the available Codex token budget and authorized a handover to Antigravity or Claude Code. Use the dedicated takeover runbook:
+
+- [M6 Agent Handoff — Antigravity / Claude Code](M6-AGENT-HANDOFF.md)
+
+**Important:** First inspect the local worktree and create a local checkpoint commit containing only verified Codex-authored implementation changes. Preserve pre-existing user modifications and untracked files; do not stage everything. Local commit is authorized; pushing is not. Then recover the existing TLS/Keycloak runtime, rebuild/restart the stale API, and complete the actual browser acceptance flow. The runbook contains the exact reported file list, recovery sequence, security restrictions and M6 acceptance criteria.
+
+The latest Codex implementation remains locally reported as dirty/uncommitted at the last known HEAD. A GitHub documentation commit does not commit or transfer those local source changes. The takeover agent must work in the actual local repository to checkpoint them.

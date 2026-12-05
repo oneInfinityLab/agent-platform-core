@@ -91,7 +91,14 @@ Describe "Keycloak demo user profile and permission definitions" {
     It "refuses to rewrite a demo account owned by a different tenant" {
         $account = Get-KeycloakDemoAccounts | Where-Object Username -eq "local-user"
         $existing = [pscustomobject]@{ attributes = @{ tenant_id = @("other") } }
-        { New-KeycloakDemoUserPayload -Account $account -ExistingUser $existing } | Should Throw
+        $exceptionMessage = $null
+        try {
+            New-KeycloakDemoUserPayload -Account $account -ExistingUser $existing | Out-Null
+        }
+        catch {
+            $exceptionMessage = $_.Exception.Message
+        }
+        $exceptionMessage | Should Be "Existing demo account tenant does not match the approved local tenant. No update was applied."
     }
 }
 

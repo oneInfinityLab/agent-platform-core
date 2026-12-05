@@ -177,3 +177,38 @@ Provide:
 - Remaining blockers and exact commands needed from the user.
 
 **M6 is complete only when the real authenticated browser workflow, separate-admin approval, protected tool execution, GenUI rendering, logout/authorization checks and history persistence after API restart have been exercised. Build/test success alone is insufficient.**
+
+
+## Branching correction — M6 has its own feature branch
+
+Repository metadata was checked on 2026-12-05:
+
+- Default branch: `main`
+- Integration branch: `develop`
+- Existing foundation branch: `feature/solution-skeleton`
+- Existing implementation branch: `feature/milestone-1c-oidc-authentication`
+- Active M6 handoff branch: `feature/m6-finalization`
+
+The M6 branch was created from the latest remote tip of `feature/milestone-1c-oidc-authentication` (`8fc5d4281e3d6e0481d1aa55478495dc28f60c0e`). The last reported local Codex HEAD `df108e2eb484fd7197072d031a94e132e972b68d` is an ancestor of that tip. There are 13 remote commits after that local HEAD; the comparison reports five changed documentation paths. The local Codex source changes remain uncommitted according to the last report and are not automatically included in this remote branch.
+
+### Required local branch migration
+
+1. Inspect local branch, HEAD, index, worktree, diffs and untracked files.
+2. Commit only verified Codex-authored source changes on the current local branch; preserve all unrelated/pre-existing user changes.
+3. Fetch origin and verify `origin/feature/m6-finalization`.
+4. Create/check out local `feature/m6-finalization` tracking that remote branch.
+5. Cherry-pick the Codex checkpoint commit onto `feature/m6-finalization`. This is required because the local Codex changes are based on the ancestor commit while the remote M6 branch includes subsequent documentation commits.
+6. Verify the resulting branch contains both handoff documentation and Codex implementation. Keep unrelated user changes separate and report them.
+7. Do not push unless explicitly authorized.
+
+The GitHub M6 branch exists; the user's local checkout has not yet been switched. Do not claim local migration is complete until verified.
+
+### Branching model
+
+- `main`: stable/release-ready baseline.
+- `develop`: integration branch.
+- `feature/*`: isolated feature/milestone work.
+- `feature/m6-finalization`: active M6 work branch.
+- After M6 acceptance and review, merge the feature into `develop`; promote `develop` to `main` through the release process.
+
+Do not merge M6 into `develop` or `main` during this handoff.

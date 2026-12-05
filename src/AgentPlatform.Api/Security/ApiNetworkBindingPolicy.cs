@@ -1,6 +1,7 @@
 using System.Net;
-using AgentPlatform.Api.Agents;
-using Microsoft.Extensions.DependencyInjection;
+using System.Reflection;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
+using Microsoft.Extensions.Options;
 
 namespace AgentPlatform.Api.Security;
 
@@ -13,8 +14,6 @@ public static class ApiNetworkBindingPolicy
         IConfiguration configuration,
         IServiceCollection services)
     {
-        if (HasTrustedAuthenticationPipeline(services)) return;
-
         var urls = new List<string>();
         AddUrls(urls, configuration["urls"]);
         AddUrls(urls, webHost.GetSetting(WebHostDefaults.ServerUrlsKey));
@@ -26,33 +25,53 @@ public static class ApiNetworkBindingPolicy
         var endpoints = configuration.GetSection("Kestrel:Endpoints").GetChildren().ToArray();
         if (endpoints.Any(endpoint => string.IsNullOrWhiteSpace(endpoint["Url"])))
         {
-            throw new InvalidOperationException("A Kestrel endpoint must declare a loopback URL while trusted authentication is unavailable.");
+            throw new InvalidOperationException("Every configured Kestrel endpoint must declare a loopback URL.");
         }
 
         urls.AddRange(endpoints.Select(endpoint => endpoint["Url"]!));
         if (urls.Any(url => !IsLoopbackUrl(url)))
         {
-            throw new InvalidOperationException("Unsafe network binding is not allowed while the reject-all identity validator is active. Bind the API to localhost, 127.0.0.1, or ::1.");
+            throw new InvalidOperationException("External network binding is disabled. Bind the API to localhost, 127.0.0.1, or ::1.");
         }
 
         if (urls.Count == 0) webHost.UseUrls(DefaultLoopbackUrl);
+
+        // Install before all Kestrel configuration delegates so preconfigured Listen* calls
+        // inherit the check. A post-configure guard rejects later attempts to replace it.
+        services.AddSingleton<LoopbackKestrelOptionsGuard>();
+        services.Insert(0, ServiceDescriptor.Singleton<IConfigureOptions<KestrelServerOptions>>(
+            provider => provider.GetRequiredService<LoopbackKestrelOptionsGuard>()));
+        services.AddSingleton<IPostConfigureOptions<KestrelServerOptions>>(
+            provider => provider.GetRequiredService<LoopbackKestrelOptionsGuard>());
     }
 
-    private static bool HasTrustedAuthenticationPipeline(IServiceCollection services)
+    private sealed class LoopbackKestrelOptionsGuard : IConfigureOptions<KestrelServerOptions>, IPostConfigureOptions<KestrelServerOptions>
     {
-        var validator = services.LastOrDefault(descriptor => descriptor.ServiceType == typeof(IRequestIdentityValidator));
-        var trustedValidator = (validator?.ImplementationType is { } validatorType &&
-                               typeof(ITrustedRequestIdentityValidator).IsAssignableFrom(validatorType)) ||
-                              validator?.ImplementationInstance is ITrustedRequestIdentityValidator;
-        var authorizer = services.LastOrDefault(descriptor => descriptor.ServiceType == typeof(IApplicationAuthorizer));
-        var trustedAuthorizer = (authorizer?.ImplementationType is { } authorizerType &&
-                                typeof(ITrustedApplicationAuthorizer).IsAssignableFrom(authorizerType)) ||
-                               authorizer?.ImplementationInstance is ITrustedApplicationAuthorizer;
+        public void Configure(KestrelServerOptions options) =>
+            options.ConfigureEndpointDefaults(ValidateListenOptions);
 
-        return trustedValidator && trustedAuthorizer &&
-               services.Any(descriptor => descriptor.ServiceType == typeof(RequestAuthenticationMiddleware)) &&
-               services.Any(descriptor => descriptor.ServiceType == typeof(IAuthenticationContextAccessor)) &&
-               services.Any(descriptor => descriptor.ServiceType == typeof(IAgentOrchestrator));
+        public void PostConfigure(string? name, KestrelServerOptions options)
+        {
+            // Kestrel exposes ConfigureEndpointDefaults as a replacing setter. Its current
+            // runtime does not expose the resulting delegate publicly, so verify it through
+            // reflection and fail closed if the runtime shape changes or another caller replaced it.
+            var property = typeof(KestrelServerOptions).GetProperty(
+                "EndpointDefaults",
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            if (property is null || !Equals(property.GetValue(options), (Action<ListenOptions>)ValidateListenOptions))
+            {
+                throw new InvalidOperationException(
+                    "The loopback-only endpoint guard cannot be verified or was replaced by programmatic Kestrel configuration.");
+            }
+        }
+
+        private static void ValidateListenOptions(ListenOptions endpoint)
+        {
+            if (endpoint.IPEndPoint is { } ipEndPoint && IPAddress.IsLoopback(ipEndPoint.Address)) return;
+
+            throw new InvalidOperationException(
+                "Milestone 1C requires every Kestrel listener to bind to an IP loopback address. External and non-IP listeners are not supported.");
+        }
     }
 
     private static void AddUrls(ICollection<string> urls, string? value)

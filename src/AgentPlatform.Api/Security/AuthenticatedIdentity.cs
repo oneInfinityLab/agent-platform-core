@@ -11,9 +11,13 @@ public sealed class AuthenticatedIdentity
         UserId = validatedIdentity.UserId;
         TenantId = validatedIdentity.TenantId;
         Permissions = validatedIdentity.Permissions.ToFrozenSet(StringComparer.Ordinal);
+        Issuer = validatedIdentity.Issuer;
+        Subject = validatedIdentity.Subject;
     }
 
     public string UserId { get; }
     public string? TenantId { get; }
     public IReadOnlySet<string> Permissions { get; }
+    public string? Issuer { get; }
+    public string? Subject { get; }
 }

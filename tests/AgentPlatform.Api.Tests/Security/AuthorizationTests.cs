@@ -18,6 +18,10 @@ using Xunit;
 
 namespace AgentPlatform.Api.Tests.Security;
 
+[CollectionDefinition("Network binding environment", DisableParallelization = true)]
+public sealed class NetworkBindingEnvironmentCollection { }
+
+[Collection("Network binding environment")]
 public sealed class AuthorizationTests
 {
     [Fact]
@@ -66,7 +70,7 @@ public sealed class AuthorizationTests
 
         var response = await host.Client.SendAsync(request);
 
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         model.Verify(provider => provider.GenerateAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -94,7 +98,7 @@ public sealed class AuthorizationTests
 
         var response = await host.Client.SendAsync(request);
 
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         model.Verify(provider => provider.GenerateAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -113,12 +117,12 @@ public sealed class AuthorizationTests
 
         var response = await host.Client.SendAsync(request);
 
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         model.Verify(provider => provider.GenerateAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
-    public async Task Authorized_mock_response_still_works_and_resource_is_resolved_from_storage()
+    public async Task Unconfigured_api_rejects_test_credentials_instead_of_using_an_injected_validator()
     {
         await using var host = await TestHost.StartAsync(
             trustedValidator: true,
@@ -129,12 +133,12 @@ public sealed class AuthorizationTests
         var response = await host.Client.SendAsync(request);
         var body = await response.Content.ReadAsStringAsync();
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Mock response: hello", body, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.DoesNotContain("Mock response: hello", body, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task Validator_exception_details_are_not_returned_or_written_to_logs()
+    public async Task Unconfigured_api_does_not_call_injected_validator_or_expose_its_exception()
     {
         const string token = "exception-bearer-token-marker";
         const string sensitive = "exception-user-secret-marker";
@@ -173,7 +177,7 @@ public sealed class AuthorizationTests
         var response = await host.Client.SendAsync(request);
         var logs = string.Join(Environment.NewLine, capture.Messages);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.DoesNotContain(token, logs, StringComparison.Ordinal);
         Assert.DoesNotContain(userId, logs, StringComparison.Ordinal);
         Assert.DoesNotContain(tenantId, logs, StringComparison.Ordinal);
@@ -229,20 +233,61 @@ public sealed class AuthorizationTests
     }
 
     [Fact]
-    public void External_binding_is_allowed_only_with_trusted_validator_and_route_services_registered()
+    public void External_binding_is_rejected_even_with_trusted_validator_registered()
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["urls"] = "http://0.0.0.0:0" });
         builder.Services.AddSingleton<IRequestIdentityValidator, TestIdentityValidator>();
 
-        using var app = AgentPlatformApplication.Build(builder);
+        Assert.Throws<InvalidOperationException>(() => AgentPlatformApplication.Build(builder));
+    }
 
-        Assert.NotNull(app);
+    [Fact]
+    public void Programmatic_external_kestrel_listener_is_rejected()
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
+        builder.WebHost.ConfigureKestrel(options => options.Listen(IPAddress.Parse("192.0.2.1"), 5080));
+        var exception = Assert.Throws<InvalidOperationException>(() => AgentPlatformApplication.Build(builder));
+        Assert.Contains("loopback", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Programmatic_listener_cannot_replace_loopback_guard()
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
+        builder.WebHost.ConfigureKestrel(options =>
+        {
+            options.ConfigureEndpointDefaults(_ => { });
+            options.Listen(IPAddress.Parse("192.0.2.1"), 5080);
+        });
+
+        var exception = Assert.Throws<InvalidOperationException>(() => AgentPlatformApplication.Build(builder));
+        Assert.Contains("guard", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Aspnetcore_urls_environment_binding_is_rejected()
+    {
+        const string variable = "ASPNETCORE_URLS";
+        var previous = Environment.GetEnvironmentVariable(variable);
+        try
+        {
+            Environment.SetEnvironmentVariable(variable, "http://0.0.0.0:5080");
+            var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
+
+            var exception = Assert.Throws<InvalidOperationException>(() => AgentPlatformApplication.Build(builder));
+            Assert.Contains("External network binding", exception.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(variable, previous);
+        }
     }
 
     public static IEnumerable<object[]> UnsafeBindingConfigurations()
     {
         yield return new object[] { "application-urls" };
+        yield return new object[] { "use-urls" };
         yield return new object[] { "host-urls" };
         yield return new object[] { "command-line-urls" };
         yield return new object[] { "http-ports" };
@@ -275,6 +320,9 @@ public sealed class AuthorizationTests
         {
             case "application-urls":
                 builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["urls"] = unsafeUrl });
+                break;
+            case "use-urls":
+                builder.WebHost.UseUrls(unsafeUrl);
                 break;
             case "host-urls":
                 builder.WebHost.UseSetting(WebHostDefaults.ServerUrlsKey, unsafeUrl);
@@ -403,7 +451,15 @@ public sealed class AuthorizationTests
 
             var app = AgentPlatformApplication.Build(builder);
             await app.StartAsync();
-            var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
+            var addresses = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses;
+            Assert.NotEmpty(addresses);
+            Assert.All(addresses, address =>
+            {
+                Assert.True(Uri.TryCreate(address, UriKind.Absolute, out var uri));
+                Assert.True(string.Equals(uri!.DnsSafeHost, "localhost", StringComparison.OrdinalIgnoreCase) ||
+                    (IPAddress.TryParse(uri.DnsSafeHost.Trim('[', ']'), out var ipAddress) && IPAddress.IsLoopback(ipAddress)));
+            });
+            var address = addresses.Single();
             return new TestHost(app, new HttpClient { BaseAddress = new Uri(address) });
         }
 

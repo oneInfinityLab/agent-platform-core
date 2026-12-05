@@ -61,7 +61,7 @@ The API uses the mock provider by default. The optional Semantic Kernel adapter 
 
 ## Current implementation and long-term plan
 
-The architecture image below describes the **intended long-term platform**, not a claim that every box is implemented. Today, this repository contains the React + TypeScript + Vite frontend, .NET 10 API and mock agent flow, provider-neutral model abstraction and optional Semantic Kernel adapter, tool metadata/schema validation, and a fail-closed authorization boundary. JwtBearer/OIDC is implemented for one explicitly configured HTTPS issuer/audience, while the no-configuration default is `RejectAll`. The API exposes a public liveness endpoint and remains loopback-only even when OIDC is configured. Local demo endpoints exercise explicit user/admin permissions. User-confirmed browser screenshots verify both accounts and permitted mock-agent requests; logout and post-logout rejection remain pending. Resource ownership is synthetic and in-memory.
+The architecture image below describes the **intended long-term platform**, not a claim that every box is implemented. Today, this repository contains the React + TypeScript + Vite frontend, .NET 10 API and mock agent flow, provider-neutral model abstraction and optional Semantic Kernel adapter, tool metadata/schema validation, and a fail-closed authorization boundary. JwtBearer/OIDC is implemented for one explicitly configured HTTPS issuer/audience, while the no-configuration default is `RejectAll`. The API exposes a public liveness endpoint and remains loopback-only. Local demo endpoints exercise explicit user/admin permissions. User-confirmed browser screenshots verify both accounts and permitted mock-agent requests; logout and post-logout rejection remain pending. Resource ownership is synthetic and in-memory.
 
 No production issuer or deployment-specific claim map is configured here. Persistent ownership storage, tool execution, MCP execution, and the schema-driven GenUI renderer are not implemented. Reverse-proxy protection is not implemented, and loopback binding is not a complete network security boundary if a local proxy, container mapping, or host ingress exposes the API. Go and Rust remain optional future specialized services, introduced only if a clear need justifies them.
 
@@ -94,6 +94,7 @@ Security is a design requirement, not a compliance certification. Actual complia
 - [Architecture Decision Records](docs/decisions/README.md)
 - [Roadmap](docs/roadmap/README.md)
 - [Development setup](docs/development/setup.md)
+- [End-to-end local demo guide](docs/demo/END-TO-END-DEMO-GUIDE.md) — walkthrough and M6 acceptance checklist; update with verified evidence after the live demo.
 - [Branching and commit conventions](docs/development/branching-and-commits.md)
 - [Contributing](CONTRIBUTING.md)
 

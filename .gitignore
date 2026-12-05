@@ -30,3 +30,6 @@ Thumbs.db
 *.log
 logs/
 data/local/
+
+# Locally trusted Keycloak TLS development certificate
+keycloak/certs/*.pem

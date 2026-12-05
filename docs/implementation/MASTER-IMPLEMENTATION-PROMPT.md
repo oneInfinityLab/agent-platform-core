@@ -8,6 +8,60 @@
 > This document is the authoritative execution contract. Always inspect the actual repository and local environment first. This report is historical evidence, not permission to assume the current branch, HEAD, files or runtime state.
 
 
+## Latest Codex delivery report — hybrid UI implemented; live M6 blocked (2026-12-05)
+
+The latest local Codex report states that the hybrid application surfaces and API support were implemented, but live Keycloak browser verification was not completed.
+
+**Reported UI/API work**
+- Workspace: authenticated conversation view, mock-agent responses explicitly labelled, protected synthetic catalog search, existing allowlisted GenUI renderer.
+- Tools: live tools/list registry metadata including schema, required permission, side-effect class, timeout and size limits.
+- Approvals: same-tenant admin queue, requester-only status, separate-admin approval and single-use execution.
+- History: conversation reopening and associated tool outcomes, scoped by authenticated user and tenant.
+- Admin Console: health, API-verified admin capability, safe diagnostics, tool metadata and approval access.
+- Added owner/tenant conversation checks before associating tool execution with history.
+- No package added.
+
+**403 investigation**
+- The safe log for diagnostic AP-0354B0F8AB5C4DE5 identifies POST /api/mcp but does not establish caller identity or approval state.
+- Code-supported explanation: the former UI attempted tools/call immediately after creating a pending approval; API correctly denied execution before approval. API tests reproduced this premature-call denial.
+- UI now enables execution only after the original requester reads an approved status.
+- Historical request's precise state cannot be proven from its redacted log. Do not claim the historical identity or exact request state is known.
+
+**Reported verification**
+- API Release tests: 142 passed, 0 failed, 0 skipped.
+- API Release build: 0 warnings/errors.
+- Frontend tests: 21 passed across 4 files.
+- Frontend production build passed.
+- Pester provisioning tests: 12 passed.
+- git diff --check passed.
+- Relative Markdown links passed for 9 changed/untracked Markdown files.
+- Secret-pattern scan found no credentials, JWTs or private keys; one synthetic fixture password-like pattern was reviewed without printing its value.
+- Vite page, API health on port 5081 and Vite-proxied health returned HTTP 200.
+- Fresh PowerShell OIDC discovery failed during TLS receive; curl.exe reported SEC_E_NO_CREDENTIALS and HTTP status 000.
+- Docker CLI was unavailable in that Codex execution environment.
+- Browser automation failed to initialize with a Node kernel assets path error.
+- The API process on 5081 was left running and holds Release outputs open; it does not serve the newly added API routes.
+- No live login, separate-admin approval, browser GenUI, logout or actual API-process-restart history check was verified. Store recreation tests do not prove process-restart persistence.
+- M6 remains incomplete.
+
+**Reported repository state**
+- Branch: feature/milestone-1c-oidc-authentication.
+- HEAD: df108e2eb484fd7197072d031a94e132e972b68d.
+- Nothing staged or committed; no push, merge or branch change.
+- Modified files include API application, approval workflow, read-only executor, conversation persistence, tool contracts, security/approval/persistence tests, web App.tsx/styles.css, handoff and local Keycloak validation checklist. New web/src/App.test.tsx. Other dirty/untracked files preserved.
+
+**Immediate next action — restore the existing local TLS runtime, do not rotate certificates**
+1. Re-inspect actual Windows host processes, ports, Docker availability and compose state. Distinguish the Codex execution environment from the user's Windows host; Docker being unavailable in one shell does not prove it is unavailable in the user's normal terminal.
+2. Inspect whether the previously created CRL responder on port 8765 is running and whether the current CRL is still valid. The last reported CRL expiry was 2026-12-12 14:27 UTC.
+3. Inspect the existing TLS Compose override and Keycloak container configuration. Reuse the previously created certificate, CA, CRL and backups; do not recreate or reinstall them.
+4. Start the CRL responder before OIDC discovery/API startup. If Docker is available in the user's normal Windows session, start/reuse Keycloak with the existing Compose override and preserve its named data volume.
+5. Verify Windows Schannel and strict .NET OIDC discovery against the exact issuer URL with revocation checking enabled. Do not bypass TLS or revocation.
+6. If the host prerequisites cannot be reached from Codex, stop and provide exact PowerShell commands for the user to run in their normal Windows terminal. Do not invent a successful state.
+7. Once discovery succeeds, stop the stale API process gracefully, rebuild the current API Release output, restart API on 5081 with KeycloakLocal / OIDC-JWT, and verify the newly added routes are actually served.
+8. Then verify browser login and both roles, protected catalog search, approval lifecycle, GenUI, history after actual API process restart and logout.
+
+Do not change certificates, Windows trust stores, Keycloak credentials/data/volumes, or authorization policy unless a new concrete defect is demonstrated and separately authorized. No TLS/revocation bypass. Preserve dirty worktree and no Git staging/commit/push/branch changes.
+
 ## Execution priority override — complete the Hybrid UX in one delivery
 
 The user has explicitly changed the delivery preference: do **not** stop after Phase 1 and do not ask for approval between UX phases. Target the complete, usable Hybrid UX and end-to-end local demo in one focused Codex execution, reusing existing implementation and minimizing token/time consumption.

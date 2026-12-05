@@ -20,6 +20,7 @@ using Microsoft.AspNetCore.Server.Kestrel.Https;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using System.IdentityModel.Tokens.Jwt;
@@ -32,6 +33,30 @@ namespace AgentPlatform.Api.Tests.Security;
 
 public sealed class OidcJwtAuthenticationIntegrationTests : IAsyncLifetime
 {
+    [Fact]
+    public async Task Production_oidc_backchannel_requires_certificate_revocation_check()
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
+        builder.WebHost.ConfigureKestrel(options => options.Listen(IPAddress.Loopback, 0));
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["urls"] = "http://127.0.0.1:0",
+            ["Authentication:Oidc:Issuer"] = "https://issuer.example",
+            ["Authentication:Oidc:Audience"] = "agent-platform-api",
+            ["Authentication:Oidc:SubjectClaimType"] = "sub",
+            ["Authentication:Oidc:TenantClaimType"] = "tenant_id",
+            ["Authentication:Oidc:PermissionClaimType"] = "permissions",
+            ["Authentication:Oidc:PermissionMap:respond"] = "agent:respond"
+        });
+
+        await using var app = AgentPlatformApplication.Build(builder);
+        var options = app.Services.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>()
+            .Get(JwtBearerDefaults.AuthenticationScheme);
+        var restrictedHandler = Assert.IsType<OidcOriginRestrictedHandler>(options.BackchannelHttpHandler);
+        var httpHandler = Assert.IsType<HttpClientHandler>(restrictedHandler.InnerHandler);
+
+        Assert.True(httpHandler.CheckCertificateRevocationList);
+    }
     private SimulatedOidcIssuer _issuer = null!;
     private ApiTestHost _api = null!;
     private Mock<IModelProvider> _model = null!;
@@ -147,6 +172,27 @@ public sealed class OidcJwtAuthenticationIntegrationTests : IAsyncLifetime
             .FindAll(OidcPrincipalMapper.ApplicationPermissionClaimType)
             .Select(claim => claim.Value)
             .Order(StringComparer.Ordinal));
+        Assert.Equal("local", mapped.TenantId);
+        Assert.Equal(issuer, mapped.Issuer);
+        Assert.Equal("local-admin-subject", mapped.Subject);
+    }
+
+    [Fact]
+    public void Mapper_rejects_an_issuer_outside_its_single_configured_profile()
+    {
+        var configuredIssuer = "https://configured-provider.example.test";
+        var settings = OidcAuthenticationSettings.Read(new ConfigurationBuilder()
+            .AddInMemoryCollection(TestConfiguration(configuredIssuer, "http://127.0.0.1:0"))
+            .Build())!;
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim("sub", "same-subject"),
+            new Claim("tenant_id", "tenant-a"),
+            new Claim("permissions", "respond")
+        }, "Bearer"));
+
+        Assert.NotNull(new OidcPrincipalMapper(settings).Map(principal, configuredIssuer));
+        Assert.Null(new OidcPrincipalMapper(settings).Map(principal, "https://unconfigured-provider.example.test"));
     }
 
     [Fact]
@@ -426,6 +472,8 @@ public sealed class OidcJwtAuthenticationIntegrationTests : IAsyncLifetime
     [InlineData("wildcard")]
     [InlineData("role-only")]
     [InlineData("scope-only")]
+    [InlineData("scp-only")]
+    [InlineData("groups-only")]
     [InlineData("malformed")]
     public async Task Unknown_malformed_or_implicit_permission_sources_grant_no_access(string scenario)
     {
@@ -492,6 +540,7 @@ public sealed class OidcJwtAuthenticationIntegrationTests : IAsyncLifetime
     public void Partial_oidc_configuration_fails_during_application_composition()
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
+            var persistencePath = Path.Combine(Path.GetTempPath(), "agent-platform-api-tests", Guid.NewGuid().ToString("N"), "history.json");
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Authentication:Oidc:Issuer"] = _issuer.Issuer
@@ -535,7 +584,7 @@ public sealed class OidcJwtAuthenticationIntegrationTests : IAsyncLifetime
         }
 
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
-        builder.Configuration.AddInMemoryCollection(configuration);
+       builder.Configuration.AddInMemoryCollection(configuration);
         Assert.Throws<InvalidOperationException>(() => AgentPlatformApplication.Build(builder));
     }
 
@@ -574,6 +623,7 @@ public sealed class OidcJwtAuthenticationIntegrationTests : IAsyncLifetime
     public void Loopback_policy_remains_enforced_with_complete_oidc_configuration()
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
+            var persistencePath = Path.Combine(Path.GetTempPath(), "agent-platform-api-tests", Guid.NewGuid().ToString("N"), "history.json");
         builder.Configuration.AddInMemoryCollection(TestConfiguration(_issuer.Issuer, "http://0.0.0.0:5080"));
 
         Assert.Throws<InvalidOperationException>(() => AgentPlatformApplication.Build(builder));
@@ -604,6 +654,142 @@ public sealed class OidcJwtAuthenticationIntegrationTests : IAsyncLifetime
         _model.Verify(provider => provider.GenerateAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    [Fact]
+    public async Task Read_only_catalog_tool_is_protected_and_executes_only_with_agent_permission()
+    {
+        using var anonymous = await _api.Client.PostAsJsonAsync("/api/tools/invoke", new { toolId = "catalog.search", arguments = new { query = "schema" } });
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+
+        using var unauthorizedRequest = new HttpRequestMessage(HttpMethod.Post, "/api/tools/invoke")
+        {
+            Content = JsonContent.Create(new { toolId = "catalog.search", arguments = new { query = "schema" } })
+        };
+        unauthorizedRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _issuer.CreateToken("alice", "tenant-a", "user"));
+        using var forbidden = await _api.Client.SendAsync(unauthorizedRequest);
+        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+
+        using var authorizedRequest = new HttpRequestMessage(HttpMethod.Post, "/api/tools/invoke")
+        {
+            Content = JsonContent.Create(new { toolId = "catalog.search", arguments = new { query = "schema" } })
+        };
+        authorizedRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _issuer.CreateToken("alice", "tenant-a", "respond"));
+        using var response = await _api.Client.SendAsync(authorizedRequest);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal("platform.genui", body.RootElement.GetProperty("result").GetProperty("items")[0].GetProperty("id").GetString());
+    }
+    [Fact]
+    public async Task Conversation_and_tool_outcome_are_owner_scoped_and_available_in_history()
+    {
+        var token = _issuer.CreateToken("local-admin", "tenant-a", "respond", scenario: "admin-permission-array");
+        using var create = new HttpRequestMessage(HttpMethod.Post, "/api/conversations") { Content = JsonContent.Create(new { }) };
+        create.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        using var created = await _api.Client.SendAsync(create);
+        Assert.Equal(HttpStatusCode.OK, created.StatusCode);
+        var conversationId = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString();
+        Assert.False(string.IsNullOrWhiteSpace(conversationId));
+
+        using var invoke = new HttpRequestMessage(HttpMethod.Post, "/api/tools/invoke")
+        {
+            Content = JsonContent.Create(new { toolId = "catalog.search", arguments = new { query = "schema" }, conversationId })
+        };
+        invoke.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        using var invoked = await _api.Client.SendAsync(invoke);
+        Assert.Equal(HttpStatusCode.OK, invoked.StatusCode);
+
+        using var history = new HttpRequestMessage(HttpMethod.Get, $"/api/conversations/{conversationId}");
+        history.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        using var loaded = await _api.Client.SendAsync(history);
+        Assert.Equal(HttpStatusCode.OK, loaded.StatusCode);
+        var record = await loaded.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Contains(record.GetProperty("toolExecutions").EnumerateArray(), item => item.GetProperty("toolId").GetString() == "catalog.search");
+
+        using var otherOwner = new HttpRequestMessage(HttpMethod.Get, $"/api/conversations/{conversationId}");
+        otherOwner.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _issuer.CreateToken("alice", "tenant-a", "user"));
+        using var denied = await _api.Client.SendAsync(otherOwner);
+        Assert.Equal(HttpStatusCode.NotFound, denied.StatusCode);
+
+        using var crossOwnerTool = new HttpRequestMessage(HttpMethod.Post, "/api/tools/invoke")
+        {
+            Content = JsonContent.Create(new { toolId = "catalog.search", arguments = new { query = "schema" }, conversationId })
+        };
+        crossOwnerTool.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _issuer.CreateToken("alice", "tenant-a", "respond"));
+        using var crossOwnerToolResult = await _api.Client.SendAsync(crossOwnerTool);
+        Assert.Equal(HttpStatusCode.NotFound, crossOwnerToolResult.StatusCode);
+    }
+
+    [Fact]
+    public async Task Local_mcp_call_requires_explicit_same_tenant_admin_approval_and_is_single_use()
+    {
+        using var requester = new HttpRequestMessage(HttpMethod.Post, "/api/mcp/approvals")
+        {
+            Content = JsonContent.Create(new { toolId = "catalog.search", arguments = new { query = "core" } })
+        };
+        requester.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _issuer.CreateToken("alice", "tenant-a", "respond"));
+        using var requestResponse = await _api.Client.SendAsync(requester);
+        Assert.Equal(HttpStatusCode.OK, requestResponse.StatusCode);
+        var requestBody = await requestResponse.Content.ReadFromJsonAsync<JsonElement>();
+        var approvalId = requestBody.GetProperty("approvalId").GetString();
+        Assert.False(string.IsNullOrWhiteSpace(approvalId));
+
+        using var beforeApproval = new HttpRequestMessage(HttpMethod.Post, "/api/mcp")
+        {
+            Content = JsonContent.Create(new { jsonrpc = "2.0", id = 1, method = "tools/call", @params = new { approvalId } })
+        };
+        beforeApproval.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _issuer.CreateToken("alice", "tenant-a", "respond"));
+        using var denied = await _api.Client.SendAsync(beforeApproval);
+        Assert.Equal(HttpStatusCode.Conflict, denied.StatusCode);
+
+        using var queueRequest = new HttpRequestMessage(HttpMethod.Get, "/api/mcp/approvals");
+        queueRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _issuer.CreateToken("admin", "tenant-a", "admin"));
+        using var queueResponse = await _api.Client.SendAsync(queueRequest);
+        Assert.Equal(HttpStatusCode.OK, queueResponse.StatusCode);
+        var queued = await queueResponse.Content.ReadFromJsonAsync<JsonElement[]>();
+        Assert.Contains(queued ?? Array.Empty<JsonElement>(), item => item.GetProperty("approvalId").GetString() == approvalId && item.GetProperty("requesterLabel").GetString()!.Contains("alice", StringComparison.Ordinal));
+
+        using var approve = new HttpRequestMessage(HttpMethod.Post, $"/api/mcp/approvals/{approvalId}/approve");
+        approve.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _issuer.CreateToken("admin", "tenant-a", "admin", "respond"));
+        using var approved = await _api.Client.SendAsync(approve);
+        Assert.Equal(HttpStatusCode.NoContent, approved.StatusCode);
+
+        using var requesterStatus = new HttpRequestMessage(HttpMethod.Get, $"/api/mcp/approvals/{approvalId}");
+        requesterStatus.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _issuer.CreateToken("alice", "tenant-a", "respond"));
+        using var pendingQueue = await _api.Client.SendAsync(new HttpRequestMessage(HttpMethod.Get, "/api/mcp/approvals")
+        {
+            Headers = { Authorization = new AuthenticationHeaderValue("Bearer", _issuer.CreateToken("admin", "tenant-a", "respond", scenario: "admin-permission-array")) }
+        });
+        Assert.Equal(HttpStatusCode.OK, pendingQueue.StatusCode);
+        Assert.Empty(await pendingQueue.Content.ReadFromJsonAsync<JsonElement[]>() ?? Array.Empty<JsonElement>());
+        using var statusResponse = await _api.Client.SendAsync(requesterStatus);
+        Assert.Equal(HttpStatusCode.OK, statusResponse.StatusCode);
+        Assert.Equal("approved", (await statusResponse.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetString());
+
+        using var wrongRequesterStatus = new HttpRequestMessage(HttpMethod.Get, $"/api/mcp/approvals/{approvalId}");
+        wrongRequesterStatus.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _issuer.CreateToken("mallory", "tenant-a", "respond"));
+        using var wrongStatusResponse = await _api.Client.SendAsync(wrongRequesterStatus);
+        Assert.Equal(HttpStatusCode.Forbidden, wrongStatusResponse.StatusCode);
+
+        using var call = new HttpRequestMessage(HttpMethod.Post, "/api/mcp")
+        {
+            Content = JsonContent.Create(new { jsonrpc = "2.0", id = 2, method = "tools/call", @params = new { approvalId } })
+        };
+        call.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _issuer.CreateToken("alice", "tenant-a", "respond"));
+        using var result = await _api.Client.SendAsync(call);
+        Assert.Equal(HttpStatusCode.OK, result.StatusCode);
+        using var resultJson = JsonDocument.Parse(await result.Content.ReadAsStringAsync());
+        var toolOutputText = resultJson.RootElement.GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString();
+        Assert.NotNull(toolOutputText);
+        using var toolOutput = JsonDocument.Parse(toolOutputText!);
+        Assert.Equal("platform.core", toolOutput.RootElement.GetProperty("items")[0].GetProperty("id").GetString());
+
+        using var replay = new HttpRequestMessage(HttpMethod.Post, "/api/mcp")
+        {
+            Content = JsonContent.Create(new { jsonrpc = "2.0", id = 3, method = "tools/call", @params = new { approvalId } })
+        };
+        replay.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _issuer.CreateToken("alice", "tenant-a", "respond"));
+        using var replayResponse = await _api.Client.SendAsync(replay);
+        Assert.Equal(HttpStatusCode.Conflict, replayResponse.StatusCode);
+    }
     private Task<HttpResponseMessage> SendAgentAsync(string token, string? resourceId = null)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, "/api/agent/responses")
@@ -639,7 +825,7 @@ public sealed class OidcJwtAuthenticationIntegrationTests : IAsyncLifetime
         ["Authentication:Oidc:PermissionMap:admin"] = "agent:admin"
     };
 
-    private sealed class ApiTestHost(WebApplication app, HttpClient client, CaptureLoggerProvider capture) : IAsyncDisposable
+    private sealed class ApiTestHost(WebApplication app, HttpClient client, CaptureLoggerProvider capture, string persistencePath) : IAsyncDisposable
     {
         public WebApplication App { get; } = app;
         public HttpClient Client { get; } = client;
@@ -648,6 +834,7 @@ public sealed class OidcJwtAuthenticationIntegrationTests : IAsyncLifetime
         public static async Task<ApiTestHost> StartAsync(SimulatedOidcIssuer issuer, IModelProvider model)
         {
             var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
+            var persistencePath = Path.Combine(Path.GetTempPath(), "agent-platform-api-tests", Guid.NewGuid().ToString("N"), "history.json");
             builder.WebHost.ConfigureKestrel(options => options.Listen(IPAddress.Loopback, 0));
             builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
@@ -659,7 +846,8 @@ public sealed class OidcJwtAuthenticationIntegrationTests : IAsyncLifetime
                 ["Authentication:Oidc:PermissionClaimType"] = "permissions",
                 ["Authentication:Oidc:PermissionMap:respond"] = "agent:respond",
                 ["Authentication:Oidc:PermissionMap:user"] = "agent:user",
-                ["Authentication:Oidc:PermissionMap:admin"] = "agent:admin"
+                ["Authentication:Oidc:PermissionMap:admin"] = "agent:admin",
+                ["Persistence:FilePath"] = persistencePath
             });
             builder.Services.AddSingleton(model);
             var aliceIdentityKey = $"{issuer.Issuer.Length}:{issuer.Issuer}5:alice";
@@ -685,7 +873,7 @@ public sealed class OidcJwtAuthenticationIntegrationTests : IAsyncLifetime
             var app = AgentPlatformApplication.Build(builder);
             await app.StartAsync();
             var address = app.Services.GetRequiredService<Server>().Features.Get<AddressFeature>()!.Addresses.Single();
-            return new ApiTestHost(app, new HttpClient { BaseAddress = new Uri(address) }, capture);
+            return new ApiTestHost(app, new HttpClient { BaseAddress = new Uri(address) }, capture, persistencePath);
         }
 
         public async ValueTask DisposeAsync()
@@ -693,6 +881,8 @@ public sealed class OidcJwtAuthenticationIntegrationTests : IAsyncLifetime
             Client.Dispose();
             await App.StopAsync();
             await App.DisposeAsync();
+            var persistenceDirectory = Path.GetDirectoryName(persistencePath)!;
+            if (Directory.Exists(persistenceDirectory)) Directory.Delete(persistenceDirectory, true);
         }
     }
 
@@ -783,6 +973,7 @@ public sealed class OidcJwtAuthenticationIntegrationTests : IAsyncLifetime
             if (!certificate.HasPrivateKey) throw new InvalidOperationException("The simulated issuer certificate has no private key.");
 
             var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
+            var persistencePath = Path.Combine(Path.GetTempPath(), "agent-platform-api-tests", Guid.NewGuid().ToString("N"), "history.json");
             var issuerLogs = new CaptureLoggerProvider();
             builder.Logging.AddProvider(issuerLogs);
             builder.Logging.SetMinimumLevel(LogLevel.Trace);
@@ -872,6 +1063,8 @@ public sealed class OidcJwtAuthenticationIntegrationTests : IAsyncLifetime
             else if (scenario == "admin-permission-array") claims.Add("\"permissions\":[\"user\",\"admin\",\"respond\"]");
             else if (scenario == "role-only") claims.Add("\"roles\":[\"agent:respond\"]");
             else if (scenario == "scope-only") claims.Add("\"scope\":\"agent:respond\"");
+            else if (scenario == "scp-only") claims.Add("\"scp\":\"agent:respond\"");
+            else if (scenario == "groups-only") claims.Add("\"groups\":[\"agent:respond\"]");
             else if (scenario == "wildcard") claims.Add("\"permissions\":\"*\"");
             else if (scenario == "malformed") claims.Add("\"permissions\":42");
             else claims.Add($"\"permissions\":\"{(scenario == "unknown" ? "unknown" : permission)}\"");

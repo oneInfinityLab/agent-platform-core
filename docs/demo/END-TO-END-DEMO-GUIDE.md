@@ -6,6 +6,74 @@
 
 > This guide is intentionally honest about the current state. It is a walkthrough and acceptance checklist, not evidence that every step already works. Update the status and expected results only after the corresponding flow has been exercised against the current local checkout.
 
+## Demo at a glance
+
+| Stage | What you demonstrate | Evidence to look for |
+|---|---|---|
+| **Identity** | Keycloak login and API token validation | Authenticated session; trusted OIDC discovery |
+| **Authorization** | User access allowed; admin-only access denied | Expected success and `403` |
+| **Agent + tool** | Protected read-only catalog search | Actual tool result from synthetic data |
+| **Human approval** | Separate same-tenant administrator approves | Pending → approved; replay and self-approval denied |
+| **GenUI** | Validated catalog result rendered in the browser | Supported `catalog-results` component |
+| **Persistence** | Conversation survives API restart | Same owner can retrieve prior history |
+| **Session end** | Logout and signed-out protection | UI signed out; protected calls rejected |
+
+### End-to-end workflow
+
+The diagram shows the intended demo path. The approval branch is a security gate: the protected operation must not execute until a different, authorized administrator in the same tenant approves it.
+
+```mermaid
+flowchart TD
+    U["User opens the local app"] --> UI["React application"]
+    UI -->|Sign in: PKCE| KC["Keycloak · OIDC"]
+    KC -->|Identity token response| UI
+    UI -->|Authenticated request| API[".NET API"]
+    API --> AUTH{"Validate token, tenant
+and explicit permission"}
+    AUTH -->|Denied| DENY["401 / 403 response"]
+    AUTH -->|Allowed| AGENT["Agent request / orchestration"]
+    AGENT --> TOOL["Protected catalog.search"]
+    TOOL --> RESULT["Synthetic catalog result"]
+    RESULT --> APPROVAL{"Does this operation
+require elevated approval?"}
+    APPROVAL -->|No| GENUI["Validate versioned GenUI payload"]
+    APPROVAL -->|Yes| PENDING["Hold operation pending approval"]
+    PENDING --> ADMIN["Separate same-tenant admin"]
+    ADMIN --> CHECK{"Different identity,
+permission and valid approval?"}
+    CHECK -->|No| DENY
+    CHECK -->|Yes| EXEC["Execute approved call once"]
+    EXEC --> GENUI
+    GENUI --> RENDER["Allowlisted React GenUI renderer"]
+    RENDER --> HISTORY["Persist conversation + tool outcome"]
+    HISTORY --> RESTART["Restart API"]
+    RESTART --> RESTORE["Retrieve owner/tenant-scoped history"]
+    RESTORE --> LOGOUT["Logout · return to signed-out state"]
+
+    classDef identity fill:#e8f1ff,stroke:#3973b9,color:#17365d
+    classDef secure fill:#fff3df,stroke:#bd842b,color:#65420c
+    classDef success fill:#e8f5ed,stroke:#43865c,color:#194b2b
+    classDef neutral fill:#f1f2f4,stroke:#747b84,color:#30343b
+    class KC,AUTH,CHECK identity
+    class PENDING,ADMIN,APPROVAL secure
+    class RESULT,EXEC,GENUI,RENDER,HISTORY,RESTORE success
+    class DENY,RESTART,LOGOUT neutral
+```
+
+**Demo order:** identity → authorization → tool execution → approval → GenUI → persistence → logout. Keep the normal-user and administrator browser sessions separate throughout the approval segment.
+
+### Quick navigation
+
+- [Prerequisites and safety](#3-prerequisites-and-safety-checks)
+- [Start Keycloak, API and frontend](#4-start-the-local-environment)
+- [Demo identities](#5-demo-identities)
+- [Step-by-step walkthrough](#6-walkthrough)
+- [M6 acceptance checklist](#7-acceptance-checklist)
+- [Troubleshooting](#8-troubleshooting)
+- [Presentation narrative](#10-demo-presentation-narrative)
+
+---
+
 ## 1. What this demo is intended to prove
 
 The target demonstration is a connected, local-first agent workflow:

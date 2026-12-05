@@ -27,3 +27,7 @@ The architecture includes a tool registry and an MCP integration boundary, but t
 - The first executable tool must remain unavailable until server-side authorization and its tests are in place.
 - MCP integration can populate candidate metadata only; approval and execution policy remain owned by the application.
 - This decision does not add a model, MCP, or vendor-specific dependency to the generic core.
+
+## Implementation status update (2026-12-05)
+
+The authentication and server-side authorization prerequisite is now implemented and tested for one compiled-in, read-only synthetic catalog tool. That narrow capability is exposed at `/api/tools/invoke`; general or dynamically discovered tool execution remains disabled. The local MCP JSON-RPC subset only advertises the allowlisted catalog capability and requires explicit same-tenant administrator approval before a single call. It does not change the ADR's rule that discovery alone never grants permission.

@@ -2,6 +2,47 @@
 
 This file records accepted project decisions and current work state. Read it together with the linked repository documents before editing.
 
+## Current execution state (2026-12-05)
+
+This section is the current status and supersedes the historical v0.1.0 snapshot and older handoff-state entries below.
+
+- Current branch remains `feature/milestone-1c-oidc-authentication` at `df108e2eb484fd7197072d031a94e132e972b68d`; the pre-existing dirty files and the current uncommitted, unstaged implementation changes are preserved; the untracked M1D plan and ignored workspace file remain untouched. No stage/commit/push/merge was performed.
+- Added one actual authenticated read-only `catalog.search` capability and a protected invocation endpoint. Only compiled-in synthetic catalog data is accessible; the route and service recheck `agent:respond`.
+- Added a local JSON-RPC `tools/list`/`tools/call` subset. Calls require a distinct same-tenant `agent:admin` approval, expire after ten minutes, and can be consumed once. Approval is memory-only. This is not yet a general MCP client/transport implementation.
+- Added one versioned `catalog-results` GenUI schema and an allowlisted React renderer; unknown component/version/shape are rejected.
+- Added provider-neutral `IConversationStore` with a bounded local JSON file provider, atomic replacement, owner/tenant scoped history endpoints, and minimal tool outcome history. This is single-process demo persistence, not a relational database, encryption, migration/backup/retention, or production storage.
+- M1D remains synthetic contract/test coverage only. No Entra packages, credentials, runtime configuration, or multi-issuer support were introduced.
+- Latest tests: API 140 passed / 0 failed / 0 skipped; frontend 18 passed; frontend build succeeded; API Release build succeeded; Pester provisioning tests passed **12/12**. NuGet restore was not rerun; .NET tests/build used existing local assets with `--no-restore`.
+- M6 is not complete: Docker CLI is unavailable. API and Vite health endpoints return HTTP 200; local port 8443 accepts TCP, but OIDC discovery fails at TLS negotiation with Windows Schannel `SEC_E_NO_CREDENTIALS`. No live Keycloak login/logout or real local browser workflow was verified.
+
+## Hybrid UX delivery update (2026-12-05)
+
+This is the latest local execution record and supersedes the earlier UI/TLS verification bullets above. Branch and repository HEAD remain unchanged. The dirty files and untracked content present before this work were preserved; no branch, staging, commit, push, merge, reset, clean, stash, or rebase operation was performed.
+
+- Read the current master execution prompt and Hybrid UX plan from the GitHub feature branch because both files are absent from this local checkout. The locally committed/current handoff and source remained authoritative for the actual checkout state.
+- Replaced the authenticated test-shell presentation with one role-aware React workspace shell: Workspace, Tools, Approvals, History, and an Admin Console shown only after the API accepts `/api/admin`. The signed-out state is visually aligned with the shell. Existing OIDC provider and protected API client are reused; no package was added.
+- Workspace calls the protected agent response and real `catalog.search` endpoint, renders the existing allowlisted `catalog-results` GenUI component, and labels mock model responses and synthetic data honestly. Tool metadata is obtained through the existing JSON-RPC `tools/list` route, including registered schema, permission, side-effect, timeout and size limits.
+- Source review of the captured diagnostic `AP-0354B0F8AB5C4DE5` found only the safe log entry naming `POST /api/mcp`; it did not record caller identity or approval state. The old UI enabled `tools/call` immediately after requesting approval, while the API deliberately rejected an unapproved request. The integration suite reproduced the pre-approval denial. This is the demonstrated code path that explains the observed failure class, but the historic request's exact approval state cannot be proven from its redacted log.
+- Kept authorization strict and made the workflow visible: an AgentAdmin-only queue lists pending same-tenant requests; requester status is owner/tenant scoped; a different admin remains required; the original requester can execute only after the API reports `approved`. Pending, expired, or consumed execution returns conflict; another requester/tenant remains forbidden; replay remains single-use.
+- Added `POST /api/conversations` behind `AgentUser` and associate successful direct/approved tool outcomes with the authenticated owner/tenant conversation. History APIs return these per-conversation tool events. These are additive local-demo API surfaces using the existing store/workflow; no identity or permission data is accepted from request payloads.
+- Verification: API Release tests **142 passed, 0 failed, 0 skipped**; API Release build **0 warnings, 0 errors**; frontend tests **21 passed across 4 files**; frontend production build succeeded; provisioning Pester tests **12 passed**. .NET commands used `--no-restore` and an alternate output directory because PID 38308 held the normal Release API DLL/apphost open. No restore/network claim is implied.
+- Current local HTTP checks: Vite page, API health on 5081, and Vite-proxied API health returned HTTP 200. Keycloak TCP port 8443 was reachable, but a new PowerShell discovery request failed during TLS receive and Schannel `curl.exe` returned `SEC_E_NO_CREDENTIALS` (HTTP status 000). Docker CLI is unavailable in this session. No certificate, trust, Keycloak or environment configuration was changed.
+- Browser automation remains unavailable: the Node computer-use kernel failed to initialize with `failed to write kernel assets: The system cannot find the path specified. (os error 3)`. No live user/admin login, approval, browser GenUI rendering, browser logout, or authenticated history-after-process-restart check was performed. Unit/API integration and local store recreation tests are not substitutes for these checks.
+- The running API process on 5081 was preserved and not restarted. It holds its normal Release output open, so it does not yet serve the additive routes in this work. Restarting it safely also requires resolving the current live Keycloak TLS/backchannel issue. Do not claim the live application is ready for the new flow until a newly built OIDC-JWT API is started and the browser journey is exercised.
+
+**M6 remains incomplete.** Verified implementation includes local synthetic catalog search, limited approval-gated local MCP-style calls, one versioned GenUI component, and owner/tenant-scoped JSON history. Live TLS/OIDC discovery, live browser identity flows, separate-account admin approval, and persistence across an actual API process restart remain unverified in this run. Continue by restoring strict Windows TLS/OIDC discovery, then restart only the API on 5081 with the updated build and perform the user/admin browser journey. Never weaken certificate/revocation validation, authorization, tenant scope, or the RejectAll default.
+## Current release snapshot (2026-12-05)
+
+This snapshot supersedes older execution-state statements below; those entries are retained as historical records. The released Milestone 1C branch is `feature/milestone-1c-oidc-authentication`, HEAD `df108e2eb484fd7197072d031a94e132e972b68d`, and GitHub release `v0.1.0` points to that commit. The branch was pushed to `origin`; the release/tag history must not be rewritten.
+
+- At the v0.1.0 release validation: API tests **129 passed, 0 failed, 0 skipped**; API Release build **0 warnings/errors**; frontend tests **17 passed** and production build succeeded; provisioning Pester tests **12 passed, 0 failed**. The tests are synthetic/mocked where indicated by the validation checklist; they do not establish a live logout result.
+- User-confirmed browser evidence verifies fresh Keycloak login for `local-user` and `local-admin`, API connectivity, expected `/api/user` and `/api/admin` outcomes, and permitted mock-agent requests. Automated logout tests verify local session clearing/no protected fetch after logout and return to signed-out state. **Live browser verification of Keycloak identity-provider session termination, post-logout behavior, and re-login remains pending.**
+- A previously issued self-contained access JWT is not immediately revoked by application logout and may remain accepted until its expiration. The API does not implement a token denylist, per-request user-status check, or CAE integration.
+- No production issuer or Entra ID tenant is configured. `RejectAll` remains the no-configuration default; exact issuer/audience, RS256-only, explicit permission allowlists, loopback-only binding, and general-purpose and write-capable tool/MCP execution remain prohibited. Resource ownership is synthetic/in-memory; reverse-proxy support is absent.
+- At the time of this historical snapshot, Milestone 1D was planning only in [the identity-provider portability plan](../roadmap/milestone-1d-identity-provider-portability.md). Do not begin Entra implementation until a separate review authorizes it.
+
+When manually completing the pending browser checks, use the steps in [the local Keycloak validation checklist](../local-keycloak-validation-checklist.md). Never record credentials or token contents.
+
 ## Repository and project purpose
 
 - Repository: oneInfinityLab/agent-platform-core
@@ -15,9 +56,9 @@ This file records accepted project decisions and current work state. Read it tog
 - Backend: .NET 10 LTS. ADR-0007 supersedes the .NET 8 target recorded in ADR-0006.
 - Semantic Kernel is optional and must stay behind internal abstractions; keep its types out of public request/response contracts.
 - MCP belongs at the tool integration boundary.
-- GenUI is intended to be custom and schema-driven, with validation and an allowed component registry; the renderer is not implemented.
+- GenUI is intended to be custom and schema-driven, with validation and an allowed component registry; one limited catalog-results renderer exists; the broader renderer remains to be implemented.
 - `docs/architecture/diagrams/agent-platform-long-term-architecture.jpg` is a target-state plan, not an inventory of implemented features. OpenUI and Solutions Advisory remain separate future repositories. Go/Rust services are optional future specializations.
-- ADR-0008 defines tool metadata and execution boundaries. ADR-0009 defines trusted identity, deny-by-default authorization, resource scope, and loopback binding. Tool execution remains disabled until its operation boundary is separately implemented and tested.
+- ADR-0008 defines tool metadata and execution boundaries. ADR-0009 defines trusted identity, deny-by-default authorization, resource scope, and loopback binding. Only the constrained synthetic read-only catalog tool exists; future tools must pass the same explicit operation authorization and bounded execution controls.
 - Do not add OpenUI or Azure-specific dependencies to this repository.
 - OpenUI and Solutions Advisory remain separate future repositories. Do not create them.
 - Never add company/customer data, internal endpoints, proprietary configuration, or secrets to this public repository.
@@ -27,7 +68,7 @@ See README.md, docs/architecture/system-overview.md, docs/security/security-base
 ## Git workflow
 
 - Continue on feature/milestone-1c-oidc-authentication. Preserve the current HEAD and all working-tree content; never reset, force-push, stage unrelated files, or rewrite history.
-- The current Milestone 1C execution instruction forbids commits, pushes, merges, and PRs. Do not modify main or develop.
+- The current task forbids staging, commits, pushes, merges, and PRs. Do not modify main or develop.
 - Draft PR #1 was closed without merging.
 - Use Conventional Commit types: feat, fix, security, docs, refactor, test, chore, and build.
 - Branch categories are feature/<short-description>, bugfix/<short-description>, security/<short-description>, docs/<short-description>, and chore/<short-description>.
@@ -57,10 +98,10 @@ Relevant code is under src/AgentPlatform.Api/; frontend files are under web/; te
 - The three-repository plan remains: public Apache-2.0 provider-neutral `agent-platform-core` (React + TypeScript + Vite, .NET 10, Semantic Kernel abstraction, MCP boundary, custom schema-driven GenUI); future separate `agent-platform-openui`; future separate `solutions-advisory-copilot` with approved Azure and internal integrations. Neither future repository is to be created as part of this task.
 - Go and Rust remain optional future specialized services and are not current dependencies.
 
-## Latest handoff state
+## Historical handoff state (superseded by the current execution state above)
 
 - Branch: `feature/milestone-1c-oidc-authentication`.
-- HEAD: `a1da80c75b17e693297e60eb4b14888cdcc2eeb8` (`docs: finalize proposed oidc authentication policy`); the two pre-existing commits `a1da80c` and `3968e3b` remain in ancestry, two commits ahead of `origin/feature/solution-skeleton` at the last verified comparison.
+- HEAD at the last actual repository inspection: `df108e2eb484fd7197072d031a94e132e972b68d`, tracking `origin/feature/milestone-1c-oidc-authentication`.
 - Current changes are uncommitted and unstaged. Preserve modified and untracked files, including `agent-platform-core.code-workspace` and the saved execution plan. No commit, push, merge, or PR was made.
 
 ## Remaining security limitations
@@ -69,7 +110,7 @@ Relevant code is under src/AgentPlatform.Api/; frontend files are under web/; te
 - Resource ownership is synthetic and in-memory, not persistent authoritative production storage.
 - `/api/health` is public.
 - Reverse-proxy protection is not implemented; loopback binds only the API listener and is not a complete network boundary.
-- Tool execution and MCP execution are disabled. GenUI rendering and persistence are also not implemented.
+- Only the synthetic read-only catalog tool, local approval-gated MCP subset, one allowlisted GenUI component, and local JSON conversation history are implemented; general tool/MCP, broader GenUI, and database-grade persistence remain incomplete.
 - Do not claim production readiness.
 
 ## Milestone 1C architecture and current implementation status

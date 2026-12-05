@@ -4,7 +4,7 @@
 
 The repository contains a React + TypeScript + Vite frontend and .NET 10 API. The API keeps its explicit `RejectAll` default when no `Authentication:Oidc` section is configured. A development-only Keycloak realm, standard JwtBearer configuration profile, PKCE frontend login, protected user/admin endpoints, and authenticated mock-agent flow are included for local evaluation. User-confirmed browser screenshots verify fresh login, API connectivity, expected user/admin authorization, and permitted mock-agent requests for both demo accounts. Independent Compose/container verification and logout/post-logout rejection remain pending. Docker, Node.js, and npm were unavailable in the earlier automated-check environment. Do not treat this setup as production identity configuration.
 
-Resource ownership remains synthetic and in-memory. `/api/health` is public and returns liveness only. The API listener remains loopback-only; local Vite proxying is not production reverse-proxy support. Tool and MCP execution remain disabled.
+Resource ownership remains synthetic and in-memory. `/api/health` is public and returns liveness only. The API listener remains loopback-only; local Vite proxying is not production reverse-proxy support. The current authenticated demo includes one schema-validated read-only synthetic catalog tool and a local approval-gated MCP JSON-RPC subset; no arbitrary or write-capable tools are available.
 
 ## Prerequisites
 
@@ -81,7 +81,7 @@ npm run dev
 
 Open `http://127.0.0.1:5173`. The configured callback is `/auth/callback`. Use the `local-user` and `local-admin` accounts created above. The frontend uses Authorization Code + PKCE; no client secret is present. OIDC state needed across the redirect is held in `sessionStorage`; access and ID tokens are held in memory and are not intentionally persisted. Refresh the page to sign in again after in-memory state is lost. Expired tokens return the user to the signed-out UI; silent refresh is not enabled in this local slice.
 
-After sign-in, use “Check user access” and “Check admin access” to demonstrate the explicit permissions, then send an authenticated request to the mock agent. A regular user receives `200` from `/api/user`, `403` from `/api/admin`, and can use `/api/agent/responses`. The admin receives `200` from both protected access endpoints and can use the mock agent. The API repeats authorization before invoking the model. No tools or MCP calls are available.
+After sign-in, use “Check user access” and “Check admin access” to demonstrate explicit permissions, send an authenticated request to the mock agent, and use “Search platform catalog” to execute the single read-only demo tool. The API rechecks authorization before model or tool invocation. A regular user receives `200` from `/api/user`, `403` from `/api/admin`, and can use the agent/tool routes; an admin receives `200` from both protected access endpoints. Conversation turns are persisted by default to `%LOCALAPPDATA%\AgentPlatformCore\conversations.json`; this local JSON provider is single-process demo storage and is not encrypted, backed up, or intended for sensitive data. The MCP endpoint is a small local JSON-RPC subset: a request must be approved by a different same-tenant administrator before its one-time call can run.
 
 The Vite server proxies `/api` to `http://127.0.0.1:5080`; this is only a local development convenience. The API CORS policy accepts exactly the configured loopback frontend origin (default `http://127.0.0.1:5173`). Do not publish the API or Keycloak through a proxy, port mapping, or public ingress.
 
@@ -157,3 +157,11 @@ The backend targets .NET 10 LTS, supported through November 2028. See [ADR-0007]
 - Keep the core provider-neutral and avoid Azure-specific core dependencies.
 - Build the custom schema-driven GenUI contract and renderer; do not add an OpenUI dependency here.
 - Keep future OpenUI and Solutions Advisory work in separate repositories.
+
+## Current local verification (2026-12-05)
+
+- `http://127.0.0.1:5081/api/health` returned HTTP 200.
+- `http://127.0.0.1:5173/api/health` returned HTTP 200 through the Vite proxy.
+- A TCP connection to `127.0.0.1:8443` succeeded, but the TLS handshake for OIDC discovery failed in Windows Schannel with `SEC_E_NO_CREDENTIALS`. TLS validation was not bypassed; OIDC discovery and live login are therefore not verified in this run.
+- Docker CLI is unavailable. No live browser automation was completed because the Windows automation Node kernel could not initialize its assets. Automated API tests use an ephemeral synthetic OIDC issuer.
+- To run the API on the current demo port, set `ASPNETCORE_ENVIRONMENT=KeycloakLocal` and start the Release API with `--urls http://127.0.0.1:5081`. Start Vite from `web` with the existing ignored `web/.env.local` and run `npm.cmd run dev -- --host 127.0.0.1`; that local file must keep `VITE_API_PROXY_TARGET=http://127.0.0.1:5081`. Do not print or commit local environment files.

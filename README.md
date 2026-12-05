@@ -96,6 +96,7 @@ Security is a design requirement, not a compliance certification. Actual complia
 - [Architecture Decision Records](docs/decisions/README.md)
 - [Roadmap](docs/roadmap/README.md)
 - [Development setup](docs/development/setup.md)
+- [End-to-end local demo guide](docs/demo/END-TO-END-DEMO-GUIDE.md) — walkthrough and M6 acceptance checklist; update with verified evidence after the live demo.
 - [Branching and commit conventions](docs/development/branching-and-commits.md)
 - [Contributing](CONTRIBUTING.md)
 

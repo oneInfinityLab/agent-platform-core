@@ -15,6 +15,7 @@ ADRs capture consequential choices and their context. Supersede accepted decisio
 | [0009](0009-trusted-identity-and-authorization.md) | Trusted identity context and deny-by-default authorization | Partially superseded by ADR-0010 |
 | [0010](0010-replaceable-oidc-authentication.md) | Replaceable single-issuer OIDC/JWT authentication policy | Accepted |
 | [0011](0011-model-provider-receipts-and-prompt-versioning.md) | Model provider receipts, pinned versions, versioned prompts, and tenant usage guardrails | Accepted |
+| [0012](0012-postgresql-persistence-receipts-and-tenant-search.md) | PostgreSQL persistence, durable approvals, inference receipts, and tenant-scoped search | Accepted |
 
 ## ADR template
 

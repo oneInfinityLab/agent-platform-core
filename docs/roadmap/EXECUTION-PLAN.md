@@ -33,16 +33,17 @@
 - [x] Add per-tenant rate limiting and daily token budget guardrails (`ITenantUsageGuard` / `InMemoryTenantUsageGuard`, returning HTTP `429 RATE_LIMITED`) with full unit/integration coverage (**API Release build: 0 warnings, 0 errors; API tests: 144/144 passed**).
 
 ### Sprint Slice 3 (Days 5–6): PostgreSQL + Real Tenant-Scoped Search + Cross-Tenant Canary
-- [ ] Draft ADR for PostgreSQL persistence guarantees (EF Core / `Npgsql` migrations, row-level `TenantId`/`OwnerUserId` scoping, atomic single-use approvals, `InferenceReceipts` / `UsageLedger` retention).
-- [ ] Add loopback-bound `postgres` service with healthcheck and named volume to `compose.yaml`.
-- [ ] Implement EF Core / `Npgsql` providers for `IConversationStore`, `IResourceOwnershipLookup`, durable `McpApprovalWorkflow`, and `InferenceReceipts` / `UsageLedger`.
-- [ ] Replace hardcoded 3-tuple `Catalog` in `ReadOnlyToolExecutor` with real PostgreSQL full-text search over sanitized architecture/advisory documents filtered by `identity.TenantId` at the SQL layer.
-- [ ] Add 1 automated **cross-tenant canary test** (Tenant A canary document must never appear in Tenant B search) and 1 **golden-question evaluation test** in CI.
+- [x] Draft ADR-0012 (`docs/decisions/0012-postgresql-persistence-receipts-and-tenant-search.md`) for PostgreSQL persistence guarantees (EF Core / `Npgsql`, row-level `TenantId`/`OwnerUserId` scoping, atomic single-use approvals, `InferenceReceipts`, tenant-scoped `KnowledgeDocuments`).
+- [x] Add loopback-bound `postgres` service (`postgres:17-alpine`) with healthcheck and named volume `postgres-data` to `compose.yaml` and placeholders to `.env.example`.
+- [x] Implement EF Core / `Npgsql` providers (`AgentPlatformDbContext`, `EfConversationStore`, `EfResourceOwnershipLookup`, `EfApprovalStore`, `EfInferenceReceiptStore`, `EfKnowledgeSearchStore`) with opt-in `Persistence:Provider = PostgreSQL` (fail-closed if connection string missing) and safe `LocalFile` default, plus `GET /api/receipts`.
+- [x] Replace hardcoded 3-tuple `Catalog` in `ReadOnlyToolExecutor` with `IKnowledgeSearchStore.SearchAsync(identity.TenantId, ...)` enforcing tenant isolation at the data layer.
+- [x] Add real relational EF Core tests, automated **cross-tenant canary test** (`CrossTenantCanary_TenantBSearchNeverReturnsTenantACanaryDocument`), and **golden-question evaluation tests** (`GoldenQuestionEval_PromptVersionsProduceValidTraceableReceipts`) — **API Release build: 0 warnings, 0 errors; API tests: 151/151 passed**.
 
-### Sprint Slice 4 (Day 7): Live End-to-End Verification & Architecture Walkthrough
-- [ ] Complete live M6+ browser verification: Keycloak login (`local-user` + `local-admin`) -> real OpenAI answer grounded in PostgreSQL docs -> cited GenUI card + visible Answer Receipt (`AP-...` trace ID, prompt `v1`, pinned model, tokens) -> separate-admin approval + single-use execution -> logout -> history reloads after API restart.
-- [ ] Decompose `AgentPlatformApplication.cs` (428 lines) into vertical-slice endpoint/DI modules and archive stale AI session handoff logs out of active `docs/`.
-- [ ] Publish a 1-page Architecture Walkthrough & Trade-Offs summary for executive/Solution Advisory demos.
+### Sprint Slice 4 (Day 7): Decomposition, UI Receipts, Doc Hygiene & Architecture Walkthrough
+- [x] Decompose `AgentPlatformApplication.cs` (from 428 lines to 68 lines) into `Composition/PersistenceComposition.cs`, `Composition/AuthenticationComposition.cs`, and `Endpoints/AgentPlatformEndpoints.cs`.
+- [x] Surface Answer Receipts (`modelProvider`, `modelVersion`, `promptVersion`, `promptTokens`/`completionTokens`, `latencyMs`) in `web/src/App.tsx` (**web tests: 22/22 passed; production build succeeded; Pester: 12/12 passed**).
+- [x] Archive superseded AI session logs/handoffs into `docs/archive/` (`git mv`, preserving full Git history) and publish 1-page executive [architecture-walkthrough.md](../architecture/architecture-walkthrough.md).
+- [ ] Complete live browser verification (requires starting local Keycloak, PostgreSQL, API, and Vite and signing in as `local-user` + `local-admin` in Chrome): live OIDC login -> real OpenAI answer + Answer Receipt -> PostgreSQL tenant-scoped search + GenUI -> separate-admin approval + single-use execution -> logout -> history reloads after API restart.
 
 ---
 

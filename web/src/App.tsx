@@ -7,7 +7,17 @@ import { DiagnosticNotice } from "./errors/DiagnosticNotice";
 import { renderCatalogUi } from "./genui/catalogResults";
 
 type ApiHealth = { status: string };
-type AgentResponse = { message: string; modelProvider: string; createdAt: string; conversationId?: string };
+type AgentResponse = {
+  message: string;
+  modelProvider: string;
+  createdAt: string;
+  conversationId?: string;
+  modelVersion?: string;
+  promptVersion?: string;
+  promptTokens?: number;
+  completionTokens?: number;
+  latencyMs?: number;
+};
 type ToolEvent = { toolId: string; outcome: string; createdAt: string };
 type Conversation = { id: string; createdAt: string; updatedAt: string; messages: { role: string; content: string; createdAt: string }[]; toolExecutions?: ToolEvent[] };
 type RegisteredTool = { name: string; description: string; inputSchema: unknown; requiredPermission: string; sideEffect: string; timeoutMilliseconds: number; maxInputBytes: number; maxOutputBytes: number; execution: string };
@@ -18,6 +28,7 @@ export default function App() {
   const [health, setHealth] = useState<"checking" | "online" | "offline">("checking");
   const [message, setMessage] = useState("Hello from the local shell");
   const [result, setResult] = useState<string | null>(null);
+  const [lastReceipt, setLastReceipt] = useState<AgentResponse | null>(null);
   const [catalogResult, setCatalogResult] = useState<unknown>(null);
   const [approvalId, setApprovalId] = useState(() => window.sessionStorage.getItem("agent-platform.pending-approval") ?? "");
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -111,6 +122,7 @@ export default function App() {
       const response = await protectedRequest("/api/agent/responses", auth, { method: "POST", body: { message, conversationId } });
       const body = await parseJsonResponse<AgentResponse>(response, "agent-response", "/api/agent/responses");
       setResult(body.message);
+      setLastReceipt(body);
       if (body.conversationId) { setConversationId(body.conversationId); await loadConversations(); }
     } catch (error) { showFailure(error, "agent-response"); }
     finally { setBusy(false); }
@@ -221,7 +233,7 @@ export default function App() {
           {page === "workspace" && <div className="workspace-grid">
             <section className="panel conversation-panel"><div className="panel-heading"><div><span className="eyebrow">SYNTHETIC DEMONSTRATION</span><h2>Conversation</h2></div><button className="secondary-button" disabled={busy} onClick={() => { setConversationId(null); setCatalogResult(null); setResult(null); setAccessStatus(null); }}>New conversation</button></div>
               <div className="conversation-stream" aria-live="polite">{currentConversation?.messages?.length ? currentConversation.messages.map((item, index) => <article key={`${item.createdAt}-${index}`} className={`message message--${item.role}`}><span>{item.role === "assistant" ? "Mock agent" : "You"}</span><p>{item.content}</p></article>) : <div className="empty-state"><div className="empty-icon">✦</div><h3>Start a grounded conversation</h3><p>Responses use the local mock model. Catalog search runs through the registered read-only API tool.</p></div>}
-                {result && <div className="notice notice--success" role="status">{result}<small>Local mock provider · synthetic content</small></div>}{catalogResult !== null && <div className="catalog-panel">{renderCatalogUi(catalogResult)}</div>}</div>
+                {result && <div className="notice notice--success" role="status">{result}<small>{lastReceipt ? `${lastReceipt.modelProvider} (${lastReceipt.modelVersion ?? lastReceipt.modelProvider}) · prompt ${lastReceipt.promptVersion ?? "v1"} · ${lastReceipt.promptTokens ?? 0}/${lastReceipt.completionTokens ?? 0} tokens · ${lastReceipt.latencyMs ?? 0} ms` : "Local provider · synthetic content"}</small></div>}{catalogResult !== null && <div className="catalog-panel">{renderCatalogUi(catalogResult)}</div>}</div>
               <form className="composer" onSubmit={event => void sendMessage(event)}><label htmlFor="message">Message the mock agent</label><textarea id="message" value={message} onChange={event => setMessage(event.target.value)} maxLength={4000} required placeholder="Ask a question about the demo platform..." aria-invalid={requestError?.fieldErrors?.message ? "true" : undefined} />{requestError?.fieldErrors?.message?.map(issue => <span className="error" key={issue}>{issue}</span>)}<div className="composer-footer"><span>Local mock response · maximum 4,000 characters</span><button className="primary-button" type="submit" disabled={busy}>{busy ? "Working..." : "Send message"}</button></div></form>
             </section>
             <aside className="workspace-side"><section className="panel"><span className="eyebrow">CAPABILITY</span><h2>Catalog search</h2><p>Search the synthetic catalog through the protected <code>catalog.search</code> tool.</p><label htmlFor="catalog-query">Search term</label><input id="catalog-query" value={toolQuery} onChange={event => setToolQuery(event.target.value)} maxLength={80} /><button className="primary-button full-button" disabled={busy || !toolQuery.trim()} onClick={() => void searchCatalog()}>Run read-only search</button><div className="capability-note">Read-only · permission checked · bounded output</div></section>

@@ -1,15 +1,18 @@
 using System.Text.Json;
+using AgentPlatform.Api.Persistence;
 using AgentPlatform.Api.Security;
 
 namespace AgentPlatform.Api.Tools;
 
-/// <summary>Single-use, bounded in-memory approval gate for the local MCP demonstration.</summary>
-public sealed class McpApprovalWorkflow(ToolRegistry registry, IApplicationAuthorizer authorizer, ReadOnlyToolExecutor executor)
+/// <summary>Single-use, bounded approval gate for the local MCP workflow backed by IApprovalStore.</summary>
+public sealed class McpApprovalWorkflow(
+    ToolRegistry registry,
+    IApplicationAuthorizer authorizer,
+    ReadOnlyToolExecutor executor,
+    IApprovalStore? approvalStore = null)
 {
-    private const int MaxPendingApprovals = 1024;
     private static readonly TimeSpan ApprovalLifetime = TimeSpan.FromMinutes(10);
-    private readonly object sync = new();
-    private readonly Dictionary<Guid, Approval> approvals = new();
+    private readonly IApprovalStore store = approvalStore ?? new InMemoryApprovalStore();
 
     public async Task<Guid> RequestAsync(string toolId, JsonElement arguments, AuthenticatedIdentity? requester, CancellationToken cancellationToken, string? conversationId = null)
     {
@@ -18,83 +21,76 @@ public sealed class McpApprovalWorkflow(ToolRegistry registry, IApplicationAutho
             throw new KeyNotFoundException();
         if (registry.ValidateArguments(toolId, arguments).Count != 0) throw new ArgumentException("Invalid tool arguments.");
         if (!await authorizer.IsAuthorizedAsync(requester, definition.RequiredPermission, cancellationToken: cancellationToken)) throw new UnauthorizedAccessException();
-        lock (sync)
-        {
-            foreach (var expiredId in approvals.Where(pair => pair.Value.ExpiresAt <= DateTimeOffset.UtcNow || pair.Value.Consumed).Select(pair => pair.Key).ToArray()) approvals.Remove(expiredId);
-            if (approvals.Count >= MaxPendingApprovals) throw new InvalidOperationException("The pending approval limit was reached.");
-            var id = Guid.NewGuid();
-            approvals[id] = new Approval(toolId, arguments.Clone(), requester.UserId, requester.TenantId, conversationId, DateTimeOffset.UtcNow.Add(ApprovalLifetime));
-            return id;
-        }
+
+        var id = Guid.NewGuid();
+        var record = new ApprovalRecord(
+            ApprovalId: id,
+            ToolId: toolId,
+            ArgumentsJson: arguments.GetRawText(),
+            RequesterUserId: requester.UserId,
+            TenantId: requester.TenantId,
+            ConversationId: conversationId,
+            ExpiresAt: DateTimeOffset.UtcNow.Add(ApprovalLifetime),
+            Approved: false,
+            Consumed: false,
+            Completed: false);
+        await store.CreateAsync(record, cancellationToken);
+        return id;
     }
 
     public async Task<IReadOnlyList<McpApprovalSummary>> ListPendingAsync(AuthenticatedIdentity? administrator, CancellationToken cancellationToken)
     {
         if (administrator is null || !await authorizer.IsAuthorizedAsync(administrator, "agent:admin", cancellationToken: cancellationToken)) throw new UnauthorizedAccessException();
-        lock (sync)
-        {
-            var now = DateTimeOffset.UtcNow;
-            return approvals.Where(pair => string.Equals(pair.Value.TenantId, administrator.TenantId, StringComparison.Ordinal) && !pair.Value.Consumed && !pair.Value.Approved && pair.Value.ExpiresAt > now)
-                .Select(pair => new McpApprovalSummary(pair.Key.ToString("D"), pair.Value.ToolId, "pending", pair.Value.ExpiresAt, pair.Value.RequesterUserId)).ToArray();
-        }
+        var pending = await store.ListPendingForTenantAsync(administrator.TenantId, DateTimeOffset.UtcNow, cancellationToken);
+        return pending
+            .Select(item => new McpApprovalSummary(item.ApprovalId.ToString("D"), item.ToolId, "pending", item.ExpiresAt, item.RequesterUserId))
+            .ToArray();
     }
 
     public async Task<McpApprovalSummary?> GetStatusAsync(Guid approvalId, AuthenticatedIdentity? identity, CancellationToken cancellationToken)
     {
         if (identity is null || !await authorizer.IsAuthorizedAsync(identity, "agent:respond", cancellationToken: cancellationToken)) throw new UnauthorizedAccessException();
-        lock (sync)
-        {
-            if (!approvals.TryGetValue(approvalId, out var approval)) return null;
-            if (!string.Equals(approval.RequesterUserId, identity.UserId, StringComparison.Ordinal) || !string.Equals(approval.TenantId, identity.TenantId, StringComparison.Ordinal)) throw new UnauthorizedAccessException();
-            return Summary(approvalId, approval);
-        }
+        var record = await store.GetAsync(approvalId, cancellationToken);
+        if (record is null) return null;
+        if (!string.Equals(record.RequesterUserId, identity.UserId, StringComparison.Ordinal) ||
+            !string.Equals(record.TenantId, identity.TenantId, StringComparison.Ordinal)) throw new UnauthorizedAccessException();
+        return Summary(record);
     }
 
     public async Task ApproveAsync(Guid approvalId, AuthenticatedIdentity? approver, CancellationToken cancellationToken)
     {
         if (approver is null || !await authorizer.IsAuthorizedAsync(approver, "agent:admin", cancellationToken: cancellationToken)) throw new UnauthorizedAccessException();
-        lock (sync)
-        {
-            if (!approvals.TryGetValue(approvalId, out var approval) || approval.ExpiresAt <= DateTimeOffset.UtcNow ||
-                string.Equals(approval.RequesterUserId, approver.UserId, StringComparison.Ordinal) ||
-                !string.Equals(approval.TenantId, approver.TenantId, StringComparison.Ordinal)) throw new UnauthorizedAccessException();
-            if (approval.Approved || approval.Consumed) throw new InvalidOperationException("Approval is no longer pending.");
-            approval.Approved = true;
-        }
+        var outcome = await store.TryApproveAsync(approvalId, approver.UserId, approver.TenantId, DateTimeOffset.UtcNow, cancellationToken);
+        if (outcome == ApprovalMutationOutcome.Forbidden || outcome == ApprovalMutationOutcome.NotFound) throw new UnauthorizedAccessException();
+        if (outcome == ApprovalMutationOutcome.Conflict) throw new InvalidOperationException("Approval is no longer pending.");
     }
 
     public async Task<JsonElement> ExecuteApprovedAsync(Guid approvalId, AuthenticatedIdentity? requester, CancellationToken cancellationToken)
     {
         if (requester is null) throw new UnauthorizedAccessException();
-        Approval approval;
-        lock (sync)
+        var (outcome, record) = await store.TryConsumeForExecutionAsync(approvalId, requester.UserId, requester.TenantId, DateTimeOffset.UtcNow, cancellationToken);
+        if (outcome == ApprovalMutationOutcome.NotFound) throw new KeyNotFoundException();
+        if (outcome == ApprovalMutationOutcome.Forbidden) throw new UnauthorizedAccessException();
+        if (outcome == ApprovalMutationOutcome.Conflict || record is null) throw new InvalidOperationException("Approval is not executable.");
+
+        try
         {
-            if (!approvals.TryGetValue(approvalId, out approval!)) throw new KeyNotFoundException();
-            if (!string.Equals(approval.RequesterUserId, requester.UserId, StringComparison.Ordinal) ||
-                !string.Equals(approval.TenantId, requester.TenantId, StringComparison.Ordinal)) throw new UnauthorizedAccessException();
-            if (approval.ExpiresAt <= DateTimeOffset.UtcNow || !approval.Approved || approval.Consumed) throw new InvalidOperationException("Approval is not executable.");
-            approval.Consumed = true;
+            using var doc = JsonDocument.Parse(record.ArgumentsJson);
+            return await executor.ExecuteAsync(record.ToolId, doc.RootElement, requester, cancellationToken, record.ConversationId);
         }
-        try { return await executor.ExecuteAsync(approval.ToolId, approval.Arguments, requester, cancellationToken, approval.ConversationId); }
-        finally { lock (sync) { approval.Completed = true; } }
+        finally
+        {
+            await store.MarkCompletedAsync(approvalId, cancellationToken);
+        }
     }
 
-    private static McpApprovalSummary Summary(Guid id, Approval approval)
+    private static McpApprovalSummary Summary(ApprovalRecord approval)
     {
-        var status = approval.Consumed ? (approval.Completed ? "consumed" : "executing") : approval.ExpiresAt <= DateTimeOffset.UtcNow ? "expired" : approval.Approved ? "approved" : "pending";
-        return new McpApprovalSummary(id.ToString("D"), approval.ToolId, status, approval.ExpiresAt);
-    }
-
-    private sealed class Approval(string toolId, JsonElement arguments, string requesterUserId, string? tenantId, string? conversationId, DateTimeOffset expiresAt)
-    {
-        public DateTimeOffset ExpiresAt { get; } = expiresAt;
-        public string ToolId { get; } = toolId;
-        public JsonElement Arguments { get; } = arguments;
-        public string RequesterUserId { get; } = requesterUserId;
-        public string? TenantId { get; } = tenantId;
-        public string? ConversationId { get; } = conversationId;
-        public bool Approved { get; set; }
-        public bool Consumed { get; set; }
-        public bool Completed { get; set; }
+        var status = approval.Consumed
+            ? (approval.Completed ? "consumed" : "executing")
+            : approval.ExpiresAt <= DateTimeOffset.UtcNow
+                ? "expired"
+                : approval.Approved ? "approved" : "pending";
+        return new McpApprovalSummary(approval.ApprovalId.ToString("D"), approval.ToolId, status, approval.ExpiresAt);
     }
 }

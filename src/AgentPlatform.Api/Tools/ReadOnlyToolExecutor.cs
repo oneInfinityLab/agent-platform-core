@@ -1,18 +1,17 @@
 using System.Text.Json;
-using AgentPlatform.Api.Security;
 using AgentPlatform.Api.Persistence;
+using AgentPlatform.Api.Security;
 
 namespace AgentPlatform.Api.Tools;
 
-/// <summary>Runs a compiled-in read-only demo catalog query; it cannot access arbitrary OS or network resources.</summary>
-public sealed class ReadOnlyToolExecutor(ToolRegistry registry, IApplicationAuthorizer authorizer, IConversationStore? history = null)
+/// <summary>Runs registered read-only tools backed by tenant-scoped data stores; cannot access arbitrary OS or network resources.</summary>
+public sealed class ReadOnlyToolExecutor(
+    ToolRegistry registry,
+    IApplicationAuthorizer authorizer,
+    IConversationStore? history = null,
+    IKnowledgeSearchStore? knowledgeStore = null)
 {
-    private static readonly (string Id, string Name, string Description)[] Catalog =
-    [
-        ("platform.core", "Agent Platform Core", "Provider-neutral agent orchestration and security APIs."),
-        ("platform.genui", "Schema-driven GenUI", "Validated UI contracts rendered from an allowed component registry."),
-        ("platform.mcp", "MCP boundary", "Tool integration boundary for discovery and controlled invocation.")
-    ];
+    private readonly IKnowledgeSearchStore searchStore = knowledgeStore ?? new InMemoryKnowledgeSearchStore();
 
     public async Task<JsonElement> ExecuteAsync(string toolId, JsonElement arguments, AuthenticatedIdentity? identity, CancellationToken cancellationToken, string? conversationId = null)
     {
@@ -31,16 +30,17 @@ public sealed class ReadOnlyToolExecutor(ToolRegistry registry, IApplicationAuth
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(definition.Timeout);
         timeout.Token.ThrowIfCancellationRequested();
+
         var query = arguments.GetProperty("query").GetString()!;
-        var matches = Catalog
-            .Where(item => item.Name.Contains(query, StringComparison.OrdinalIgnoreCase) || item.Description.Contains(query, StringComparison.OrdinalIgnoreCase))
-            .Select(item => new { item.Id, item.Name, item.Description })
-            .ToArray();
-        var result = JsonSerializer.SerializeToElement(new { items = matches, ui = new { schemaVersion = "1.0", component = "catalog-results", props = new { items = matches } } }, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        var documents = await searchStore.SearchAsync(identity!.TenantId, query, maxResults: 20, timeout.Token);
+        var matches = documents.Select(item => new { item.Id, item.Name, item.Description }).ToArray();
+        var result = JsonSerializer.SerializeToElement(
+            new { items = matches, ui = new { schemaVersion = "1.0", component = "catalog-results", props = new { items = matches } } },
+            new JsonSerializerOptions(JsonSerializerDefaults.Web));
         if (JsonSerializer.SerializeToUtf8Bytes(result).Length > definition.MaxOutputBytes)
             throw new InvalidOperationException("Tool output exceeded its configured size limit.");
         timeout.Token.ThrowIfCancellationRequested();
-        if (history is not null) await history.RecordToolExecutionAsync(identity!.UserId, identity.TenantId, conversationId, toolId, "succeeded", timeout.Token);
+        if (history is not null) await history.RecordToolExecutionAsync(identity.UserId, identity.TenantId, conversationId, toolId, "succeeded", timeout.Token);
         return result;
     }
 }

@@ -3,6 +3,7 @@
 ## 1. Context Hygiene (L1 Cache Rule)
 - **Never bulk-read the codebase.** Before editing, inspect only the exact target files, their direct type interfaces, and relevant tests.
 - If a task spans more than 3 files, run the `scout-context` skill first to map symbol definitions before modifying code.
+- When designing, auditing, or modifying any UI/UX flow, run the `ux-psychology` skill first.
 
 ## 2. Module & Architecture Boundaries
 - **500-Line Ceiling:** Keep every module/file under 500 lines. If a change pushes a file past 500 lines, split it into cohesive sub-modules with explicit exports first.

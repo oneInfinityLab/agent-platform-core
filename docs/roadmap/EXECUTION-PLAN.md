@@ -50,11 +50,13 @@
   - `local-user` return + actual API process restart (`5081`): `Check status` `Approved` -> `Execute once` (`POST /api/mcp` `200`, GenUI rendered, status `Consumed`) -> killed & restarted `5081` API -> `Refresh history` (`200`, `2 messages · 2 tool executions`) and `Reopen` (`GET /api/conversations/1115d3f60e7446099a9cf3983be6addf` `200`) reloaded the full conversation cleanly. *(Note: live walkthrough ran in `Mock` + `LocalFile` mode; OpenAI API and PostgreSQL runtime paths are verified by automated suites and opt-in via User Secrets / `Persistence:Provider=PostgreSQL`.)*
 
 - [x] **Track 1 Polish (`v0.2.1`):** Fixed Pester 3.x CI job (Run #9 100% green), cleared test-project `NU1903` SQLite advisory, added PostgreSQL `AgentPlatformDatabaseInitializer` + `POST /api/knowledge/documents` (`AgentAdmin`), fixed cross-account approval status `403` in `web/src/App.tsx`, added CI NuGet vulnerability gate, and published [Track 3 Solutions Advisory Blueprint](track-3-solutions-advisory-blueprint.md).
+- [x] **Live PostgreSQL + OpenAI Wire-Path + Ingestion Validation (`v0.2.2`):** Verified live against running `postgres:17-alpine` (`127.0.0.1:5432`): fail-closed PostgreSQL & OpenAI config validation (missing connection string, missing API key, floating `-latest` alias), `AgentPlatformDatabaseInitializer` creating all 7 tables + baseline seed, `RejectAll` default (`401`), `POST /api/knowledge/documents` (`403` non-admin / `200` `AgentAdmin`), live SQL-level cross-tenant canary isolation (`Tenant B` retrieved 0 `Tenant A` documents), and `POST /api/agent/responses` -> `GET /api/receipts` via `SemanticKernelModelProvider` (`OpenAIChatCompletionService` HTTP `/v1/chat/completions` wire path; no external OpenAI API key stored in User Secrets on this machine).
 
 ---
 
-## Track 3 — `solutions-advisory-copilot` (Ready to Launch in Separate Private Repo)
+## Track 3 — `solutions-advisory-copilot` (Initialized Separately at `v0.1.0-workflow-a`)
 - See [track-3-solutions-advisory-blueprint.md](track-3-solutions-advisory-blueprint.md) for the Day-1 repository boundary, RFP/Security Questionnaire workflows, Entra ID / reverse-proxy / `pgvector` checklist, and production hardening plan.
+- Separate private repository initialized outside this public core with Workflow A (RFP & Security Questionnaire RAG + `pgvector` + allowlisted `cited-answer` GenUI v1.0 + Entra ID M1D `AllowedJwksHosts` config + cross-tenant canary CI).
 
 ---
 

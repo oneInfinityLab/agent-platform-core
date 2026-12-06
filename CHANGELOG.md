@@ -3,6 +3,14 @@
 All notable changes to `agent-platform-core` are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [0.2.2] — 2026-12-06 (Live PostgreSQL, OpenAI Wire-Path & Knowledge Ingestion Validation)
+- **Verified Live (`postgres:17-alpine` on `127.0.0.1:5432`):**
+  - Fail-closed startup on missing `ConnectionStrings:AgentPlatform`, missing `ModelProvider:ApiKey`, and floating `-latest` model IDs.
+  - `AgentPlatformDatabaseInitializer` idempotent creation of all 7 relational tables and baseline `KnowledgeDocuments` seed.
+  - `POST /api/knowledge/documents` RBAC (`403` non-admin, `200` `AgentAdmin`), live `catalog.search` retrieval, and SQL-level cross-tenant canary isolation (`Tenant B` returns 0 `Tenant A` rows).
+  - `POST /api/agent/responses` + `GET /api/receipts` via `SemanticKernelModelProvider` (`OpenAIChatCompletionService` HTTP `/v1/chat/completions` wire path) persisting `Conversations`, `ConversationMessages`, and `InferenceReceipts` in PostgreSQL.
+- **Audit:** `0` vulnerable NuGet packages across `AgentPlatform.Api` and `AgentPlatform.Api.Tests`; `RejectAll`, RS256-only OIDC, and zero-secrets invariants verified intact.
+
 ## [0.2.1] — 2026-12-06 (Track 1 Polish, Green CI & Track 3 Readiness)
 - **Fixed:**
   - Pinned Pester 3.x in `.github/workflows/ci.yml` (`11313ac`) — GitHub Actions CI Run #9 passed **100% green** across all 3 jobs (`API`, `Web`, `Provisioning Scripts`).

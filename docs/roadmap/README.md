@@ -84,4 +84,4 @@ Do not describe roadmap targets as completed capabilities. Update checkboxes onl
 - [ ] Relational/local database provider, migration tooling, encryption, backup/retention, multi-process safety, CI, observability, and operational recovery.
 
 ## Milestone 6 — End-to-end local demonstration
-- [ ] Full live Keycloak → API → authorized agent/tool → approval-gated MCP → GenUI → persistent history flow, including retrieval after API restart. Automated synthetic OIDC HTTP coverage does not satisfy this live acceptance criterion.
+- [x] Full live Keycloak → API → authorized agent/tool → approval-gated MCP → GenUI → persistent history flow, including live Answer Receipt rendering, Keycloak IdP logout, and conversation retrieval after an actual `5081` API process restart (live-verified in Chrome on 2026-12-06; details in [EXECUTION-PLAN.md](EXECUTION-PLAN.md)).

@@ -3,9 +3,15 @@
 All notable changes to `agent-platform-core` are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
-## [0.2.0-rc.1] — 2026-12-06 (Week 1 Track 1 Release Candidate — Live Browser Walkthrough Pending)
+## [0.2.0] — 2026-12-06 (Week 1 Track 1 Complete — Live Browser Walkthrough Verified)
 
-### Sprint Slice 3 & 4 — PostgreSQL Persistence, Receipts, Tenant Search Canary & Architecture Hygiene (`11ba6a3`)
+### Live Browser Walkthrough Verification (`v0.2.0`)
+- Verified live in Chrome against healthy local Keycloak (`8443`, strict TLS + CRL `8765`), PostgreSQL (`5432`), rebuilt API (`5081`, `KeycloakLocal` / `OIDC-JWT`), and Vite (`5173`):
+  - `local-user` sign-in, `/api/admin` `403`, `tools/list` `200`, agent response `200` with live Answer Receipt (`mock (mock-v1) · prompt v1 · 66/14 tokens · 0 ms`), `catalog.search` `200` + GenUI `Catalog results` card, pending approval creation, and live Keycloak IdP logout.
+  - `local-admin` sign-in, Admin console `/api/user` & `/api/admin` `200`, separate-admin approval (`204`), requester-scoped status `403` enforcement, and live IdP logout.
+  - `local-user` single-use `tools/call` execution (`200` -> `Consumed`), followed by stopping and restarting the `5081` API process and confirming `GET /api/conversations` (`200`) and `Reopen` (`200`) reloaded the saved conversation and both tool executions cleanly.
+
+### Sprint Slice 3 & 4 — PostgreSQL Persistence, Receipts, Tenant Search Canary & Architecture Hygiene (`11ba6a3`, tag `v0.2.0-rc.1`)
 - **Added ([ADR-0012](docs/decisions/0012-postgresql-persistence-receipts-and-tenant-search.md)):**
   - Loopback-bound `postgres` (`postgres:17-alpine`) service with healthcheck and `postgres-data` volume in `compose.yaml`.
   - EF Core + `Npgsql.EntityFrameworkCore.PostgreSQL` (`10.0.0`) relational layer (`AgentPlatformDbContext`) with `EfConversationStore`, `EfResourceOwnershipLookup`, `EfApprovalStore` (atomic single-use `ExecuteUpdateAsync`), `EfInferenceReceiptStore`, and `EfKnowledgeSearchStore`.

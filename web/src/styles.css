@@ -209,5 +209,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .console-kv strong { color: #2c3d56; text-align: right; }
 .notice--success { background: #eaf7ef; color: #285c3c; }
 .notice small { display: block; margin-top: 6px; color: #6a7b70; }
+.ux-progress { margin-bottom: 18px; padding: 14px 18px; border: 1px solid #d5e5dc; border-radius: 12px; background: linear-gradient(135deg, #f1faf5, #ffffff); }
+.ux-progress__top { display: flex; justify-content: space-between; font-size: .86rem; margin-bottom: 8px; color: #1b3b2b; }
+.ux-progress__track { height: 8px; border-radius: 999px; background: #e3ece7; overflow: hidden; margin-bottom: 10px; }
+.ux-progress__fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2858a7, #1e9e62); transition: width .3s ease; }
+.ux-milestones { display: flex; flex-wrap: wrap; gap: 6px; }
+.ux-milestone { font-size: .74rem; padding: 3px 9px; border-radius: 999px; background: #f1f4f8; color: #66758a; }
+.ux-milestone.is-done { background: #e3f5eb; color: #16653c; font-weight: 650; }
+.ux-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+.ux-chip { margin: 0; padding: 6px 12px; border: 1px solid #cddaf0; border-radius: 999px; background: #eef4fc; color: #244b8f; font-size: .82rem; font-weight: 600; }
+.ux-chip:hover { background: #dce8fa; }
+.ux-value-list { margin: 14px 0 0; padding-left: 18px; color: #475870; font-size: .9rem; line-height: 1.6; }
 @media (max-width: 980px) { .sidebar { flex-basis: 210px; } .workspace-grid { grid-template-columns: 1fr; } .workspace-side { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) { .app-shell { display: block; } .sidebar { position: static; width: 100%; height: auto; padding: 12px; } .brand { padding: 2px 5px 12px; } .sidebar nav { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sidebar-foot { display: none; } .topbar { align-items: flex-start; padding: 16px; } .user-menu { flex-wrap: wrap; justify-content: flex-end; font-size: .78rem; } .runtime-strip { padding: 10px 16px; flex-wrap: wrap; } .content { padding: 16px; } .workspace-side, .console-grid { grid-template-columns: 1fr; } .console-wide { grid-column: auto; } .approval-row { align-items: flex-start; flex-direction: column; } .approval-row > div:last-child { justify-items: start; } .history-card { grid-template-columns: 1fr; } .history-card details { grid-column: auto; } }

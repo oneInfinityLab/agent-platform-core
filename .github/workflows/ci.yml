@@ -65,4 +65,10 @@ jobs:
 
       - name: Run Keycloak provisioning Pester tests
         shell: powershell
-        run: Invoke-Pester -Path 'scripts\tests\KeycloakDemoUserProvisioning.Tests.ps1' -EnableExit
+        run: |
+          $pester3 = Get-Module -ListAvailable Pester | Where-Object { $_.Version.Major -eq 3 } | Select-Object -First 1
+          if ($null -eq $pester3) {
+            Install-Module -Name Pester -RequiredVersion 3.4.0 -Force -Scope CurrentUser -SkipPublisherCheck
+          }
+          Import-Module Pester -MaximumVersion 3.99 -Force
+          Invoke-Pester -Path 'scripts\tests\KeycloakDemoUserProvisioning.Tests.ps1' -EnableExit

@@ -1,0 +1,42 @@
+# Changelog
+
+All notable changes to `agent-platform-core` are documented in this file.
+Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
+
+## [0.2.0-rc.1] — 2026-12-06 (Week 1 Track 1 Release Candidate — Live Browser Walkthrough Pending)
+
+### Sprint Slice 3 & 4 — PostgreSQL Persistence, Receipts, Tenant Search Canary & Architecture Hygiene (`11ba6a3`)
+- **Added ([ADR-0012](docs/decisions/0012-postgresql-persistence-receipts-and-tenant-search.md)):**
+  - Loopback-bound `postgres` (`postgres:17-alpine`) service with healthcheck and `postgres-data` volume in `compose.yaml`.
+  - EF Core + `Npgsql.EntityFrameworkCore.PostgreSQL` (`10.0.0`) relational layer (`AgentPlatformDbContext`) with `EfConversationStore`, `EfResourceOwnershipLookup`, `EfApprovalStore` (atomic single-use `ExecuteUpdateAsync`), `EfInferenceReceiptStore`, and `EfKnowledgeSearchStore`.
+  - `GET /api/receipts` endpoint returning owner/tenant-scoped inference receipts linked to `X-Correlation-ID` (`AP-...`) and `ConversationId`.
+  - SQL-level tenant-filtered knowledge search in `ReadOnlyToolExecutor` replacing hardcoded catalog tuples.
+  - Automated relational SQL tests, cross-tenant canary test (`CrossTenantCanary_TenantBSearchNeverReturnsTenantACanaryDocument`), and golden-question evaluation tests (`151/151` API tests passing, `0` warnings/errors on `AgentPlatform.Api`).
+  - Live Answer Receipt display below responses in `web/src/App.tsx` (`22/22` web tests passing, production build verified).
+  - Executive 1-page [Architecture Walkthrough](docs/architecture/architecture-walkthrough.md).
+- **Changed:**
+  - Decomposed `AgentPlatformApplication.cs` (428 lines -> 68 lines) into `Composition/PersistenceComposition.cs`, `Composition/AuthenticationComposition.cs`, and `Endpoints/AgentPlatformEndpoints.cs`.
+  - Archived superseded AI session logs and handoffs into `docs/archive/` via `git mv`.
+
+### Sprint Slice 2 — Real OpenAI Provider, Receipts, Versioned Prompts & Usage Guardrails (`243a514`, tag `v0.2.0-sprint2`)
+- **Added ([ADR-0011](docs/decisions/0011-model-provider-receipts-and-prompt-versioning.md)):**
+  - `Microsoft.SemanticKernel.Connectors.OpenAI` (`1.82.0`) behind `IModelProvider` with fail-closed `ModelProviderSettings` (requires pinned model version + User Secrets/env API key; defaults safely to `MockModelProvider`).
+  - Structured `ModelCompletionRequest` / `ModelCompletionResult` returning `ProviderName`, `PinnedModelId`, `ResolvedModelVersion`, `PromptTokens`, `CompletionTokens`, and `LatencyMs`.
+  - Immutable `PromptRegistry` (`v1`, `v2`) with `Prompts:ActiveVersion` config-switch rollback.
+  - Bounded multi-turn conversation history windowing (`10` turns / `8,000` chars) in `AgentOrchestrator`.
+  - Per-tenant request rate and daily token budget guardrails (`ITenantUsageGuard` / `InMemoryTenantUsageGuard`) returning HTTP `429 RATE_LIMITED`.
+  - Capped transient retries (`429`/`5xx`) in `SemanticKernelModelProvider` (never retrying `4xx`/oversized requests).
+
+### Sprint Slice 1 — Credibility Cleanup, Frontend Bug Fixes & GitHub Actions CI (`fbb8b36`, tag `v0.1.1-sprint1`)
+- **Added:**
+  - `.github/workflows/ci.yml` running `.NET 10` Release build/tests, `web/` `vitest` + production build, and Windows Pester provisioning tests (`12/12`).
+  - Canonical repo-as-memory execution plan (`docs/roadmap/EXECUTION-PLAN.md`).
+- **Fixed:**
+  - Removed hardcoded provider strings, 10-level nested ternary, and `POST` operation mislabeling in `web/src/api/client.ts`.
+  - Reset `redirectCallback` latch in `web/src/auth/AuthProvider.tsx` after settling and removed unreachable branch in `web/src/errors/appError.ts`.
+  - Aligned `docs/decisions/README.md` (ADR-0010 `Accepted`, ADR-0009 `Partially superseded`).
+- **Removed:**
+  - Dead Milestone 1B auth classes (`IRequestIdentityValidator.cs`, `RequestAuthenticationMiddleware.cs`) and misleading `401`-asserting zombie tests in `AuthorizationTests.cs`.
+
+## [0.1.0] — 2026-12-05 (`df108e2`, tag `v0.1.0`)
+- Milestone 1C baseline: ASP.NET Core `JwtBearer` OIDC/JWT single-issuer authentication, `RejectAll` default, duplicate-claim integrity (`JwtPayloadClaimIntegrity`), loopback binding policy, local Keycloak setup/provisioning, and React PKCE login.

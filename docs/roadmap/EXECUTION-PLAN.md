@@ -43,7 +43,8 @@
 - [x] Decompose `AgentPlatformApplication.cs` (from 428 lines to 68 lines) into `Composition/PersistenceComposition.cs`, `Composition/AuthenticationComposition.cs`, and `Endpoints/AgentPlatformEndpoints.cs`.
 - [x] Surface Answer Receipts (`modelProvider`, `modelVersion`, `promptVersion`, `promptTokens`/`completionTokens`, `latencyMs`) in `web/src/App.tsx` (**web tests: 22/22 passed; production build succeeded; Pester: 12/12 passed**).
 - [x] Archive superseded AI session logs/handoffs into `docs/archive/` (`git mv`, preserving full Git history) and publish 1-page executive [architecture-walkthrough.md](../architecture/architecture-walkthrough.md).
-- [ ] Complete live browser verification (requires starting local Keycloak, PostgreSQL, API, and Vite and signing in as `local-user` + `local-admin` in Chrome): live OIDC login -> real OpenAI answer + Answer Receipt -> PostgreSQL tenant-scoped search + GenUI -> separate-admin approval + single-use execution -> logout -> history reloads after API restart.
+- [x] Document sprint releases in `CHANGELOG.md` and push annotated Git tags (`v0.1.1-sprint1`, `v0.2.0-sprint2`, `v0.2.0-rc.1`). Promote to final `v0.2.0` after live browser walkthrough passes and merges to `develop` -> `main`.
+- [ ] Complete live browser verification (blocked right now only on starting local Docker Desktop for Keycloak + PostgreSQL, CRL server, API on `5081`, and Vite on `5173`, then signing in as `local-user` + `local-admin` in Chrome): live OIDC login -> real OpenAI answer + Answer Receipt -> PostgreSQL tenant-scoped search + GenUI -> separate-admin approval + single-use execution -> logout -> history reloads after API restart.
 
 ---
 

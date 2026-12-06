@@ -3,6 +3,12 @@
 All notable changes to `agent-platform-core` are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [0.2.3] — 2026-12-06 (UX Psychology Web Polish, Verified Demo Guide & Cross-Repo Audit)
+- **Changed:**
+  - Applied behavioral UX psychology polish to `web/src/App.tsx` and `web/src/styles.css` (`179a663`): Endowed Progress session readiness bar (`25% → 100%`), smart prompt chips above the composer to eliminate blank-page decision fatigue, and a value-first capability preview on the Sign-In card (`22/22` Web tests + production Vite build passing).
+  - Updated [docs/demo/END-TO-END-DEMO-GUIDE.md](docs/demo/END-TO-END-DEMO-GUIDE.md) (`d6f17d5`) to the verified `v0.2.2` baseline and marked all verified M6 acceptance checklist items complete.
+- **Audit:** Recorded full cross-repo security, NuGet (`0` vulnerable packages), and test audit in [docs/roadmap/EXECUTION-PLAN.md](docs/roadmap/EXECUTION-PLAN.md); `RejectAll` default, RS256-only OIDC, SQL-level tenant isolation, allowlisted GenUI, and ADR-0004 public-repo boundary verified intact.
+
 ## [0.2.2] — 2026-12-06 (Live PostgreSQL, OpenAI Wire-Path & Knowledge Ingestion Validation)
 - **Verified Live (`postgres:17-alpine` on `127.0.0.1:5432`):**
   - Fail-closed startup on missing `ConnectionStrings:AgentPlatform`, missing `ModelProvider:ApiKey`, and floating `-latest` model IDs.

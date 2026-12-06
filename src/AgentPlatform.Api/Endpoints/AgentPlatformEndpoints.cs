@@ -44,6 +44,26 @@ internal static class AgentPlatformEndpoints
             return identity is null ? Results.Unauthorized() : Results.Ok(await receipts.ListAsync(identity.UserId, identity.TenantId, cancellationToken));
         }).WithName("ListInferenceReceipts").RequireAuthorization("AgentUser");
 
+        app.MapPost("/api/knowledge/documents", async (KnowledgeDocumentUpsertRequest? request, IAuthenticationContextAccessor context, IKnowledgeSearchStore knowledge, CancellationToken cancellationToken) =>
+        {
+            var identity = context.Identity;
+            if (identity is null) return Results.Unauthorized();
+            if (string.IsNullOrWhiteSpace(identity.TenantId)) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            if (request is null ||
+                string.IsNullOrWhiteSpace(request.Id) || request.Id.Length > 80 ||
+                string.IsNullOrWhiteSpace(request.Name) || request.Name.Length > 200 ||
+                string.IsNullOrWhiteSpace(request.Description) || request.Description.Length > 2000)
+            {
+                return Results.BadRequest();
+            }
+
+            var category = string.IsNullOrWhiteSpace(request.Category) ? "general" : request.Category.Trim();
+            if (category.Length > 64) return Results.BadRequest();
+
+            await knowledge.UpsertAsync(identity.TenantId, request.Id.Trim(), request.Name.Trim(), request.Description.Trim(), category, cancellationToken);
+            return Results.Ok(new KnowledgeDocumentItem(request.Id.Trim(), request.Name.Trim(), request.Description.Trim(), category));
+        }).WithName("UpsertKnowledgeDocument").RequireAuthorization("AgentAdmin");
+
         app.MapGet("/api/session", () => Results.Ok(new AccessResponse("authenticated")))
             .WithName("GetAuthenticatedSession")
             .RequireAuthorization();
@@ -255,6 +275,7 @@ internal static class AgentPlatformEndpoints
 
     private sealed record HealthResponse(string Status);
     private sealed record AccessResponse(string Access);
+    private sealed record KnowledgeDocumentUpsertRequest(string Id, string Name, string Description, string? Category = null);
 
     private static IResult ValidationProblem(HttpContext context, IDictionary<string, string[]> errors)
     {

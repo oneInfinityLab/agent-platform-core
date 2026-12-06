@@ -2,6 +2,7 @@ using AgentPlatform.Api.Agents;
 using AgentPlatform.Api.Composition;
 using AgentPlatform.Api.Diagnostics;
 using AgentPlatform.Api.Endpoints;
+using AgentPlatform.Api.Persistence;
 using AgentPlatform.Api.Security;
 using AgentPlatform.Api.Tools;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -31,6 +32,12 @@ public static class AgentPlatformApplication
         ApiNetworkBindingPolicy.ValidateAndConfigure(builder.WebHost, builder.Configuration, services);
 
         var app = builder.Build();
+        if (persistenceSettings.Kind == PersistenceProviderKind.PostgreSQL &&
+            !string.Equals(builder.Configuration["Persistence:AutoInitialize"], "false", StringComparison.OrdinalIgnoreCase))
+        {
+            var dbFactory = app.Services.GetRequiredService<Microsoft.EntityFrameworkCore.IDbContextFactory<Persistence.AgentPlatformDbContext>>();
+            Persistence.AgentPlatformDatabaseInitializer.InitializeAsync(dbFactory).GetAwaiter().GetResult();
+        }
         app.Logger.LogInformation(
             "Authentication profile {AuthenticationProfile} is active in environment {EnvironmentName}; model provider {ModelProviderKind}; persistence {PersistenceKind}; prompt version {PromptVersion}",
             oidcSettings is null ? "RejectAll" : "OIDC-JWT",

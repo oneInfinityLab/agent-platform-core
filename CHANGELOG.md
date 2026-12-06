@@ -3,6 +3,17 @@
 All notable changes to `agent-platform-core` are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [0.2.1] — 2026-12-06 (Track 1 Polish, Green CI & Track 3 Readiness)
+- **Fixed:**
+  - Pinned Pester 3.x in `.github/workflows/ci.yml` (`11313ac`) — GitHub Actions CI Run #9 passed **100% green** across all 3 jobs (`API`, `Web`, `Provisioning Scripts`).
+  - Fixed live-discovered cross-account `403` in `web/src/App.tsx` by avoiding requester-scoped status polling during admin approval and clearing approval status on sign-out.
+  - Resolved test-project transitive `NU1903` advisory by pinning patched `SQLitePCLRaw.lib.e_sqlite3` (`3.53.3`).
+- **Added:**
+  - `AgentPlatformDatabaseInitializer` (`Persistence:AutoInitialize`) for idempotent PostgreSQL schema creation and baseline seeding.
+  - `POST /api/knowledge/documents` (`AgentAdmin` only, server-enforced `identity.TenantId`) for real tenant-scoped document ingestion into `IKnowledgeSearchStore`.
+  - CI NuGet vulnerability gate (`dotnet list package --vulnerable --include-transitive`) in `.github/workflows/ci.yml`.
+  - Track 3 starter architecture blueprint ([docs/roadmap/track-3-solutions-advisory-blueprint.md](docs/roadmap/track-3-solutions-advisory-blueprint.md)).
+
 ## [0.2.0] — 2026-12-06 (Week 1 Track 1 Complete — Live Browser Walkthrough Verified)
 
 ### Live Browser Walkthrough Verification (`v0.2.0`)

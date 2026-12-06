@@ -49,6 +49,13 @@
   - `local-admin`: `Admin console` `/api/user` `200` and `/api/admin` `200`, approved `240ab47c-3484-44fd-ad9b-37cd8d2a80ee` (`204 No Content`), requester-scoped status denied `403` (`AP-C57C9830E7DD48C9`), live Sign out confirmed.
   - `local-user` return + actual API process restart (`5081`): `Check status` `Approved` -> `Execute once` (`POST /api/mcp` `200`, GenUI rendered, status `Consumed`) -> killed & restarted `5081` API -> `Refresh history` (`200`, `2 messages · 2 tool executions`) and `Reopen` (`GET /api/conversations/1115d3f60e7446099a9cf3983be6addf` `200`) reloaded the full conversation cleanly. *(Note: live walkthrough ran in `Mock` + `LocalFile` mode; OpenAI API and PostgreSQL runtime paths are verified by automated suites and opt-in via User Secrets / `Persistence:Provider=PostgreSQL`.)*
 
+- [x] **Track 1 Polish (`v0.2.1`):** Fixed Pester 3.x CI job (Run #9 100% green), cleared test-project `NU1903` SQLite advisory, added PostgreSQL `AgentPlatformDatabaseInitializer` + `POST /api/knowledge/documents` (`AgentAdmin`), fixed cross-account approval status `403` in `web/src/App.tsx`, added CI NuGet vulnerability gate, and published [Track 3 Solutions Advisory Blueprint](track-3-solutions-advisory-blueprint.md).
+
+---
+
+## Track 3 — `solutions-advisory-copilot` (Ready to Launch in Separate Private Repo)
+- See [track-3-solutions-advisory-blueprint.md](track-3-solutions-advisory-blueprint.md) for the Day-1 repository boundary, RFP/Security Questionnaire workflows, Entra ID / reverse-proxy / `pgvector` checklist, and production hardening plan.
+
 ---
 
 ## Session Operating Rules (Keep the Repo Clean)

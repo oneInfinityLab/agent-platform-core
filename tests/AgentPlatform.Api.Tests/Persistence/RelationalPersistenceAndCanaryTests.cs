@@ -183,6 +183,18 @@ public sealed class RelationalPersistenceAndCanaryTests : IAsyncDisposable
         Assert.True(response.CompletionTokens > 0);
     }
 
+    [Fact]
+    public async Task DatabaseInitializer_SeedsDefaultLocalDocumentsIdempotently()
+    {
+        await AgentPlatformDatabaseInitializer.InitializeAsync(dbFactory);
+        await AgentPlatformDatabaseInitializer.InitializeAsync(dbFactory);
+
+        var knowledge = new EfKnowledgeSearchStore(dbFactory);
+        var results = await knowledge.SearchAsync("local", "platform");
+        Assert.NotEmpty(results);
+        Assert.Contains(results, item => item.Id == "platform.core");
+    }
+
     private sealed class TestDbContextFactory(DbContextOptions<AgentPlatformDbContext> options) : IDbContextFactory<AgentPlatformDbContext>
     {
         public AgentPlatformDbContext CreateDbContext() => new(options);

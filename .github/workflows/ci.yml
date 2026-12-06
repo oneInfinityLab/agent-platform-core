@@ -29,6 +29,13 @@ jobs:
       - name: Build API (Release)
         run: dotnet build src/AgentPlatform.Api/AgentPlatform.Api.csproj --configuration Release
 
+      - name: Check API NuGet package vulnerabilities
+        run: |
+          $output = dotnet list src/AgentPlatform.Api/AgentPlatform.Api.csproj package --vulnerable --include-transitive
+          $output | ForEach-Object { Write-Output $_ }
+          if ($output -match "has the following vulnerable packages") { exit 1 }
+        shell: pwsh
+
       - name: Test API (Release)
         run: dotnet test tests/AgentPlatform.Api.Tests/AgentPlatform.Api.Tests.csproj --configuration Release
 

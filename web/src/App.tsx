@@ -69,7 +69,14 @@ export default function App() {
 
   const showFailure = (error: unknown, operation: string) => setRequestError(error instanceof ApiRequestError ? error.appError : unexpectedError(error, operation));
   useEffect(() => {
-    if (!auth.user || auth.loading) { setIsAdmin(false); setAdminChecked(false); return; }
+    if (!auth.user || auth.loading) {
+      setIsAdmin(false);
+      setAdminChecked(false);
+      if (!auth.user && !auth.loading) {
+        setApprovalStatus(null);
+      }
+      return;
+    }
     let active = true;
     void protectedRequest("/api/admin", auth).then(() => { if (active) { setIsAdmin(true); setAdminChecked(true); } }).catch((error: unknown) => {
       if (!active) return;
@@ -158,7 +165,6 @@ export default function App() {
       if (!response.ok) await parseJsonResponse<unknown>(response, "mcp-approval", "/api/mcp/approvals");
       setAccessStatus("MCP request approved for one use (10 minutes)");
       await loadApprovals();
-      if (targetId === approvalId) await refreshApproval(targetId);
     } catch (error) { showFailure(error, "mcp-approval"); }
     finally { setBusy(false); }
   };

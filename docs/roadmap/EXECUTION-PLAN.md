@@ -54,6 +54,7 @@
 - [x] **Cross-Repo Security & Quality Audit (2026-12-06):**
   - `agent-platform-core`: **152/152** API tests passing (0 errors), **0** vulnerable NuGet packages (`AgentPlatform.Api` + `Tests`), `RejectAll` default intact (only `/health` & `/api/health` anonymous), `0` hits on static secret/XSS/HS256/HTTP-metadata scan, zero Track 3 or company data in public repo (`ADR-0004`).
   - `solutions-advisory-copilot` (separate private repo at `v0.1.0-workflow-a`): **5/5** Release API tests passing (0 warnings/errors, incl. relational cross-tenant canary & golden RFP eval), **3/3** Web `vitest` tests + production Vite build passing, **0** vulnerable NuGet packages (`SQLitePCLRaw.lib.e_sqlite3 3.53.3`), `RejectAll` & RS256-only intact.
+- [x] **UX Psychology Polish (`179a663`, 2026-12-06):** Applied behavioral UX principles to `web/src/App.tsx` & `web/src/styles.css` — Endowed Progress session readiness bar (`25% → 100%`), smart prompt chips above the composer to eliminate blank-page decision fatigue, and a value-first capability preview on the Sign-In card (`22/22` Web tests + production Vite build passing; `RejectAll` & OIDC invariants untouched).
 
 ---
 

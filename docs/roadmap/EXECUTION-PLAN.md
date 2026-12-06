@@ -51,6 +51,9 @@
 
 - [x] **Track 1 Polish (`v0.2.1`):** Fixed Pester 3.x CI job (Run #9 100% green), cleared test-project `NU1903` SQLite advisory, added PostgreSQL `AgentPlatformDatabaseInitializer` + `POST /api/knowledge/documents` (`AgentAdmin`), fixed cross-account approval status `403` in `web/src/App.tsx`, added CI NuGet vulnerability gate, and published [Track 3 Solutions Advisory Blueprint](track-3-solutions-advisory-blueprint.md).
 - [x] **Live PostgreSQL + OpenAI Wire-Path + Ingestion Validation (`v0.2.2`):** Verified live against running `postgres:17-alpine` (`127.0.0.1:5432`): fail-closed PostgreSQL & OpenAI config validation (missing connection string, missing API key, floating `-latest` alias), `AgentPlatformDatabaseInitializer` creating all 7 tables + baseline seed, `RejectAll` default (`401`), `POST /api/knowledge/documents` (`403` non-admin / `200` `AgentAdmin`), live SQL-level cross-tenant canary isolation (`Tenant B` retrieved 0 `Tenant A` documents), and `POST /api/agent/responses` -> `GET /api/receipts` via `SemanticKernelModelProvider` (`OpenAIChatCompletionService` HTTP `/v1/chat/completions` wire path; no external OpenAI API key stored in User Secrets on this machine).
+- [x] **Cross-Repo Security & Quality Audit (2026-12-06):**
+  - `agent-platform-core`: **152/152** API tests passing (0 errors), **0** vulnerable NuGet packages (`AgentPlatform.Api` + `Tests`), `RejectAll` default intact (only `/health` & `/api/health` anonymous), `0` hits on static secret/XSS/HS256/HTTP-metadata scan, zero Track 3 or company data in public repo (`ADR-0004`).
+  - `solutions-advisory-copilot` (separate private repo at `v0.1.0-workflow-a`): **5/5** Release API tests passing (0 warnings/errors, incl. relational cross-tenant canary & golden RFP eval), **3/3** Web `vitest` tests + production Vite build passing, **0** vulnerable NuGet packages (`SQLitePCLRaw.lib.e_sqlite3 3.53.3`), `RejectAll` & RS256-only intact.
 
 ---
 

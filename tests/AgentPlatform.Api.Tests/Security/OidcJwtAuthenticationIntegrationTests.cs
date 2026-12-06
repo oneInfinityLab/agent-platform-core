@@ -66,8 +66,9 @@ public sealed class OidcJwtAuthenticationIntegrationTests : IAsyncLifetime
         _issuer = await SimulatedOidcIssuer.StartAsync();
         _model = new Mock<IModelProvider>(MockBehavior.Strict);
         _model.SetupGet(provider => provider.Name).Returns("oidc-test-model");
-        _model.Setup(provider => provider.GenerateAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((string prompt, CancellationToken _) => $"OIDC response: {prompt}");
+        _model.Setup(provider => provider.GenerateAsync(It.IsAny<ModelCompletionRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ModelCompletionRequest req, CancellationToken _) =>
+                new ModelCompletionResult($"OIDC response: {req.UserMessage}", "oidc-test-model", "oidc-test-v1", "oidc-test-v1", 5, 5, 1));
         _api = await ApiTestHost.StartAsync(_issuer, _model.Object);
     }
 
@@ -296,7 +297,7 @@ public sealed class OidcJwtAuthenticationIntegrationTests : IAsyncLifetime
 
         Assert.True(response.StatusCode == HttpStatusCode.OK, string.Join(Environment.NewLine, _api.Logs));
         Assert.Contains("OIDC response: hello", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
-        _model.Verify(provider => provider.GenerateAsync("hello", It.IsAny<CancellationToken>()), Times.Once);
+        _model.Verify(provider => provider.GenerateAsync(It.Is<ModelCompletionRequest>(r => r.UserMessage == "hello"), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Theory]
@@ -321,7 +322,7 @@ public sealed class OidcJwtAuthenticationIntegrationTests : IAsyncLifetime
             scenario: scenario);
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await SendAgentAsync(token)).StatusCode);
-        _model.Verify(provider => provider.GenerateAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        _model.Verify(provider => provider.GenerateAsync(It.IsAny<ModelCompletionRequest>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -332,7 +333,7 @@ public sealed class OidcJwtAuthenticationIntegrationTests : IAsyncLifetime
         using var response = await SendAgentAsync(token);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        _model.Verify(provider => provider.GenerateAsync("hello", It.IsAny<CancellationToken>()), Times.Once);
+        _model.Verify(provider => provider.GenerateAsync(It.Is<ModelCompletionRequest>(r => r.UserMessage == "hello"), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Theory]
@@ -346,7 +347,7 @@ public sealed class OidcJwtAuthenticationIntegrationTests : IAsyncLifetime
         var token = _issuer.CreateToken("alice", "tenant-a", "respond", scenario: scenario);
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await SendAgentAsync(token)).StatusCode);
-        _model.Verify(provider => provider.GenerateAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        _model.Verify(provider => provider.GenerateAsync(It.IsAny<ModelCompletionRequest>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -355,7 +356,7 @@ public sealed class OidcJwtAuthenticationIntegrationTests : IAsyncLifetime
         var token = _issuer.CreateToken("alice", "tenant-a", "respond", scenario: "identical-duplicates");
 
         Assert.Equal(HttpStatusCode.OK, (await SendAgentAsync(token)).StatusCode);
-        _model.Verify(provider => provider.GenerateAsync("hello", It.IsAny<CancellationToken>()), Times.Once);
+        _model.Verify(provider => provider.GenerateAsync(It.Is<ModelCompletionRequest>(r => r.UserMessage == "hello"), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -383,7 +384,7 @@ public sealed class OidcJwtAuthenticationIntegrationTests : IAsyncLifetime
         using var response = await SendAgentAsync(token, "alice-resource");
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-        _model.Verify(provider => provider.GenerateAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        _model.Verify(provider => provider.GenerateAsync(It.IsAny<ModelCompletionRequest>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -392,7 +393,7 @@ public sealed class OidcJwtAuthenticationIntegrationTests : IAsyncLifetime
         using var response = await SendAgentAsync(_issuer.CreateToken("alice", string.Empty, "respond"), "alice-resource");
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-        _model.Verify(provider => provider.GenerateAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        _model.Verify(provider => provider.GenerateAsync(It.IsAny<ModelCompletionRequest>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -480,7 +481,7 @@ public sealed class OidcJwtAuthenticationIntegrationTests : IAsyncLifetime
         var token = _issuer.CreateToken("alice", "tenant-a", "respond", scenario: scenario);
 
         Assert.Equal(HttpStatusCode.Forbidden, (await SendAgentAsync(token)).StatusCode);
-        _model.Verify(provider => provider.GenerateAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        _model.Verify(provider => provider.GenerateAsync(It.IsAny<ModelCompletionRequest>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -489,7 +490,7 @@ public sealed class OidcJwtAuthenticationIntegrationTests : IAsyncLifetime
         var token = _issuer.CreateToken("alice", "tenant-a", "respond", scenario: "duplicate-permission");
 
         Assert.Equal(HttpStatusCode.OK, (await SendAgentAsync(token)).StatusCode);
-        _model.Verify(provider => provider.GenerateAsync("hello", It.IsAny<CancellationToken>()), Times.Once);
+        _model.Verify(provider => provider.GenerateAsync(It.Is<ModelCompletionRequest>(r => r.UserMessage == "hello"), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -605,7 +606,7 @@ public sealed class OidcJwtAuthenticationIntegrationTests : IAsyncLifetime
         var response = await SendAgentAsync(_issuer.CreateToken("alice", "tenant-a", "respond"));
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-        _model.Verify(provider => provider.GenerateAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        _model.Verify(provider => provider.GenerateAsync(It.IsAny<ModelCompletionRequest>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -651,7 +652,7 @@ public sealed class OidcJwtAuthenticationIntegrationTests : IAsyncLifetime
         var response = await SendAgentAsync(_issuer.CreateToken("alice", "tenant-a", "unmapped"));
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-        _model.Verify(provider => provider.GenerateAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        _model.Verify(provider => provider.GenerateAsync(It.IsAny<ModelCompletionRequest>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

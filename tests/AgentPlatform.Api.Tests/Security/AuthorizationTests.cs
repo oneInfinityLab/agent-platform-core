@@ -31,7 +31,7 @@ public sealed class AuthorizationTests
         var response = await host.Client.PostAsJsonAsync("/api/agent/responses", new { message = "hello" });
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-        model.Verify(provider => provider.GenerateAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        model.Verify(provider => provider.GenerateAsync(It.IsAny<ModelCompletionRequest>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public sealed class AuthorizationTests
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.DoesNotContain("Mock response: hello", body, StringComparison.Ordinal);
-        model.Verify(provider => provider.GenerateAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        model.Verify(provider => provider.GenerateAsync(It.IsAny<ModelCompletionRequest>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -179,8 +179,9 @@ public sealed class AuthorizationTests
     {
         var model = new Mock<IModelProvider>(MockBehavior.Strict);
         model.SetupGet(provider => provider.Name).Returns("test-model");
-        model.Setup(provider => provider.GenerateAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((string prompt, CancellationToken _) => $"Mock response: {prompt}");
+        model.Setup(provider => provider.GenerateAsync(It.IsAny<ModelCompletionRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ModelCompletionRequest req, CancellationToken _) =>
+                new ModelCompletionResult($"Mock response: {req.UserMessage}", "test-model", "test-v1", "test-v1", 4, 4, 1));
         return model;
     }
 

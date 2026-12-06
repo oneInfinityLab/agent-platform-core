@@ -27,10 +27,10 @@
 - [ ] Push Sprint Slice 1 and verify green GitHub Actions CI run on `origin`.
 
 ### Sprint Slice 2 (Days 3–4): Real OpenAI + Traceable Receipts + Versioned Prompts
-- [ ] Draft ADR for structured `IModelProvider` completion result (`ModelCompletionResult`: `Content`, `PinnedModelId`, `ResolvedModelVersion`, `PromptTokens`, `CompletionTokens`, `LatencyMs`) and immutable versioned prompt templates.
-- [ ] Wire `Microsoft.SemanticKernel.Connectors.OpenAI` with opt-in `ModelProvider:Type = OpenAI` + `.NET` User Secrets / environment variables (keep `MockModelProvider` as default when unconfigured; require pinned dated model IDs; fail closed on invalid config).
-- [ ] Upgrade `AgentOrchestrator` to load bounded conversation history from `IConversationStore`, inject versioned system prompt (`v1`, config-switchable for instant rollback), and enforce capped retries (never retry `4xx`/oversized requests).
-- [ ] Add basic per-tenant rate limiting / token budget guardrails backing the existing `429 RATE_LIMITED` mapping.
+- [x] Draft ADR-0011 (`docs/decisions/0011-model-provider-receipts-and-prompt-versioning.md`) for structured `IModelProvider` completion results (`ModelCompletionResult`: `Content`, `ProviderName`, `PinnedModelId`, `ResolvedModelVersion`, `PromptTokens`, `CompletionTokens`, `LatencyMs`), immutable versioned prompts, and per-tenant usage guardrails.
+- [x] Wire `Microsoft.SemanticKernel.Connectors.OpenAI` (`1.82.0`) with opt-in `ModelProvider:Type = OpenAI` + `.NET` User Secrets / environment variables (`ModelProviderSettings` keeps `MockModelProvider` as default when unconfigured, rejects unpinned `-latest`/`latest` aliases, and fails closed on missing/invalid config).
+- [x] Upgrade `AgentOrchestrator` to load bounded conversation history from `IConversationStore` (`MaxHistoryTurns=10`, `MaxHistoryCharacters=8000`), inject versioned system prompt (`Prompts:ActiveVersion`, `v1`/`v2` config-switch rollback), propagate receipt metadata on `AgentResponse`, and enforce capped transient retries in `SemanticKernelModelProvider` (never retrying `4xx`/oversized requests).
+- [x] Add per-tenant rate limiting and daily token budget guardrails (`ITenantUsageGuard` / `InMemoryTenantUsageGuard`, returning HTTP `429 RATE_LIMITED`) with full unit/integration coverage (**API Release build: 0 warnings, 0 errors; API tests: 144/144 passed**).
 
 ### Sprint Slice 3 (Days 5–6): PostgreSQL + Real Tenant-Scoped Search + Cross-Tenant Canary
 - [ ] Draft ADR for PostgreSQL persistence guarantees (EF Core / `Npgsql` migrations, row-level `TenantId`/`OwnerUserId` scoping, atomic single-use approvals, `InferenceReceipts` / `UsageLedger` retention).

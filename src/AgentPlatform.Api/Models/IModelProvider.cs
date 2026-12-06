@@ -4,5 +4,5 @@ public interface IModelProvider
 {
     string Name { get; }
 
-    Task<string> GenerateAsync(string prompt, CancellationToken cancellationToken);
+    Task<ModelCompletionResult> GenerateAsync(ModelCompletionRequest request, CancellationToken cancellationToken);
 }

@@ -14,6 +14,7 @@ ADRs capture consequential choices and their context. Supersede accepted decisio
 | [0008](0008-tool-registry-and-execution-boundary.md) | Define the tool registry and execution boundary | Accepted |
 | [0009](0009-trusted-identity-and-authorization.md) | Trusted identity context and deny-by-default authorization | Partially superseded by ADR-0010 |
 | [0010](0010-replaceable-oidc-authentication.md) | Replaceable single-issuer OIDC/JWT authentication policy | Accepted |
+| [0011](0011-model-provider-receipts-and-prompt-versioning.md) | Model provider receipts, pinned versions, versioned prompts, and tenant usage guardrails | Accepted |
 
 ## ADR template
 

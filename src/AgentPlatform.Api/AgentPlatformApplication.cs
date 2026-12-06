@@ -1,3 +1,4 @@
+using System.ClientModel;
 using System.Text.Json;
 using AgentPlatform.Api.Agents;
 using AgentPlatform.Api.Models;
@@ -12,6 +13,8 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.SemanticKernel.Connectors.OpenAI;
+using OpenAI;
 
 namespace AgentPlatform.Api;
 
@@ -23,7 +26,35 @@ public static class AgentPlatformApplication
         ArgumentNullException.ThrowIfNull(builder);
 
         var services = builder.Services;
-        services.TryAddSingleton<IModelProvider, MockModelProvider>();
+        var modelSettings = ModelProviderSettings.Read(builder.Configuration);
+        var promptRegistry = PromptRegistry.FromConfiguration(builder.Configuration);
+        var usageGuard = InMemoryTenantUsageGuard.FromConfiguration(builder.Configuration);
+
+        services.TryAddSingleton<IPromptRegistry>(promptRegistry);
+        services.TryAddSingleton<ITenantUsageGuard>(usageGuard);
+        if (modelSettings.Kind == ModelProviderKind.OpenAI)
+        {
+            services.TryAddSingleton<IModelProvider>(_ =>
+            {
+                var chatService = modelSettings.Endpoint is null
+                    ? new OpenAIChatCompletionService(modelSettings.ModelId!, modelSettings.ApiKey!)
+                    : new OpenAIChatCompletionService(
+                        modelSettings.ModelId!,
+                        new OpenAIClient(
+                            new ApiKeyCredential(modelSettings.ApiKey!),
+                            new OpenAIClientOptions { Endpoint = modelSettings.Endpoint }));
+                return new SemanticKernelModelProvider(
+                    chatService,
+                    pinnedModelId: modelSettings.ModelId!,
+                    providerName: "openai",
+                    timeout: modelSettings.Timeout,
+                    maxRetries: modelSettings.MaxRetries);
+            });
+        }
+        else
+        {
+            services.TryAddSingleton<IModelProvider, MockModelProvider>();
+        }
         services.TryAddScoped<IAgentOrchestrator, AgentOrchestrator>();
         services.TryAddSingleton(_ => ToolRegistryFactory.CreateLocalReadOnlyRegistry());
         services.TryAddSingleton<ReadOnlyToolExecutor>();
@@ -160,9 +191,11 @@ public static class AgentPlatformApplication
 
         var app = builder.Build();
         app.Logger.LogInformation(
-            "Authentication profile {AuthenticationProfile} is active in environment {EnvironmentName}",
+            "Authentication profile {AuthenticationProfile} is active in environment {EnvironmentName}; model provider {ModelProviderKind}; prompt version {PromptVersion}",
             oidcSettings is null ? "RejectAll" : "OIDC-JWT",
-            app.Environment.EnvironmentName);
+            app.Environment.EnvironmentName,
+            modelSettings.Kind,
+            promptRegistry.GetActivePrompt().Version);
         app.UseMiddleware<ApiDiagnosticsMiddleware>();
         app.UseCors();
         app.UseAuthentication();
@@ -412,6 +445,10 @@ public static class AgentPlatformApplication
         catch (UnauthorizedAccessException)
         {
             return Results.StatusCode(StatusCodes.Status403Forbidden);
+        }
+        catch (TenantRateLimitExceededException)
+        {
+            return Results.StatusCode(StatusCodes.Status429TooManyRequests);
         }
     }
 

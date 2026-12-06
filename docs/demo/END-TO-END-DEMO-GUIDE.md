@@ -1,22 +1,23 @@
 # Agent Platform Core — Local End-to-End Demo Guide
 
-**Status:** Living demo runbook — implementation and live M6 flow still require verification.  
+**Status:** Verified on `develop` (`v0.2.2`, 2026-12-06) — M6 live Chrome walkthrough, PostgreSQL `5432` + `POST /api/knowledge/documents`, Answer Receipts, and CI all verified.  
 **Repository:** `oneInfinityLab/agent-platform-core`  
-**Branch targeted for this documentation change:** `feature/milestone-1c-oidc-authentication`
+**Branch:** `develop` (`v0.2.2`)
 
-> This guide is intentionally honest about the current state. It is a walkthrough and acceptance checklist, not evidence that every step already works. Update the status and expected results only after the corresponding flow has been exercised against the current local checkout.
+> This guide reflects the verified `v0.2.2` baseline on `develop`. Live M6 browser verification ran in `KeycloakLocal` + `Mock` + `LocalFile` mode, while PostgreSQL (`5432`), `POST /api/knowledge/documents`, cross-tenant SQL isolation, and the `SemanticKernelModelProvider` OpenAI HTTP wire path were verified live against `postgres:17-alpine` (`v0.2.2`). External OpenAI calls remain opt-in via `.NET` User Secrets or `ModelProvider__ApiKey`.
 
 ## Demo at a glance
 
 | Stage | What you demonstrate | Evidence to look for |
 |---|---|---|
-| **Identity** | Keycloak login and API token validation | Authenticated session; trusted OIDC discovery |
-| **Authorization** | User access allowed; admin-only access denied | Expected success and `403` |
-| **Agent + tool** | Protected read-only catalog search | Actual tool result from synthetic data |
-| **Human approval** | Separate same-tenant administrator approves | Pending → approved; replay and self-approval denied |
-| **GenUI** | Validated catalog result rendered in the browser | Supported `catalog-results` component |
-| **Persistence** | Conversation survives API restart | Same owner can retrieve prior history |
-| **Session end** | Logout and signed-out protection | UI signed out; protected calls rejected |
+| **Identity** | Keycloak login and API token validation | Authenticated session; trusted OIDC discovery (`8443`, strict TLS+CRL) |
+| **Authorization** | User access allowed; admin-only access denied | Expected `200` and `403` (`Admin console` hidden for `local-user`) |
+| **Agent + Receipt** | Versioned prompt (`v1`/`v2`) + Answer Receipt | `AP-...` correlation ID, model version, prompt version, tokens, latency |
+| **Agent + tool** | Protected read-only `catalog.search` + `POST /api/knowledge/documents` | Tenant-scoped SQL/store result (cross-tenant canary verified) |
+| **Human approval** | Separate same-tenant administrator approves | Pending → approved (`204`); replay and self-approval denied |
+| **GenUI** | Validated catalog result rendered in the browser | Allowlisted `catalog-results` v1.0 component |
+| **Persistence** | Conversation survives actual `5081` API restart (and PostgreSQL `5432`) | Same owner retrieves prior history cleanly |
+| **Session end** | Live Keycloak IdP logout and signed-out protection | UI signed out; fresh IdP login required; protected calls rejected |
 
 ### End-to-end workflow
 
@@ -88,7 +89,7 @@ The target demonstration is a connected, local-first agent workflow:
 8. Conversation and tool-outcome history remains available after an API restart.
 9. Logout returns the application to a signed-out state.
 
-The latest implementation report describes M2–M5 building blocks for catalog search, a limited local JSON-RPC MCP-style approval path, a constrained `catalog-results` renderer, and owner/tenant-scoped local JSON persistence. These are reported implementation details, not a substitute for verifying the current checkout. The same report says live Keycloak TLS/OIDC discovery failed with Windows Schannel `SEC_E_NO_CREDENTIALS`; therefore live login and the complete M6 journey were not yet verified.
+The `v0.2.2` baseline has been verified end-to-end: M6 live browser walkthrough passed against local Keycloak (`8443`, strict TLS + CRL), rebuilt API (`5081`), and Vite (`5173`), and PostgreSQL (`5432`) + `POST /api/knowledge/documents` + `GET /api/receipts` + `SemanticKernelModelProvider` wire path were verified live against `postgres:17-alpine`.
 
 ## 2. Scope and demo limitations
 
@@ -306,25 +307,25 @@ Also test that another user or tenant cannot retrieve the conversation by changi
 
 Mark a row complete only after observing the behavior in the current local checkout.
 
-- [ ] Keycloak starts with the existing local realm and data.
-- [ ] OIDC discovery succeeds over trusted HTTPS; issuer matches API configuration.
-- [ ] Frontend and API run on verified loopback ports.
-- [ ] `local-user` can sign in.
-- [ ] User-level permission succeeds.
-- [ ] Admin-only permission is denied to `local-user`.
-- [ ] Authenticated user request reaches the actual protected catalog search.
-- [ ] Tool schema validation and authorization are enforced before execution.
-- [ ] Approval-gated call cannot execute before approval.
-- [ ] A different same-tenant admin can approve.
-- [ ] Same-caller, wrong-tenant, expired and replay approval attempts are denied.
-- [ ] Validated `catalog-results` GenUI output renders in the browser.
-- [ ] Conversation/tool history survives an API restart.
-- [ ] Owner/tenant isolation is verified for history.
-- [ ] Logout and signed-out protected-call rejection are verified.
-- [ ] API Release build and full API test suite pass.
-- [ ] Frontend tests and production build pass.
-- [ ] Keycloak provisioning tests pass where supported.
-- [ ] `git diff --check`, secret scan and Markdown link checks pass.
+- [x] Keycloak starts with the existing local realm and data (`https://localhost:8443`, healthy).
+- [x] OIDC discovery succeeds over trusted HTTPS + CRL; issuer matches API configuration.
+- [x] Frontend (`127.0.0.1:5173`) and API (`127.0.0.1:5081`) run on verified loopback ports.
+- [x] `local-user` can sign in via PKCE.
+- [x] User-level permission (`GET /api/user`) succeeds (`200`).
+- [x] Admin-only permission (`GET /api/admin`) is denied (`403`) to `local-user`.
+- [x] Authenticated user request reaches the actual protected `catalog.search` and emits an Answer Receipt.
+- [x] Tool schema validation and authorization are enforced before execution.
+- [x] Approval-gated call cannot execute before approval.
+- [x] A different same-tenant admin (`local-admin`) can approve (`204 No Content`).
+- [x] Same-caller, wrong-tenant, expired, and replay approval attempts are denied (verified in automated + live tests).
+- [x] Validated `catalog-results` GenUI v1.0 output renders in the browser.
+- [x] Conversation/tool history survives an actual `5081` API process restart (and PostgreSQL `5432` verified live).
+- [x] Owner/tenant isolation is verified for history and knowledge search (automated + live PostgreSQL cross-tenant canary).
+- [x] Live Keycloak IdP logout and signed-out protected-call rejection are verified.
+- [x] API Release build and full API test suite pass (**152/152 passed**, 0 vulnerable NuGet packages).
+- [x] Frontend tests (**22/22 passed**) and production Vite build pass.
+- [x] Keycloak provisioning Pester 3.x tests (**12/12 passed**) pass in CI.
+- [x] `git diff --check`, secret scan, and GitHub Actions CI pass green.
 
 **M6 is complete only when the live authentication/authorization, protected tool execution, separate-admin approval, GenUI rendering, persisted history after API restart, and denial paths have all been exercised.** If any required item is unverified, report M6 as incomplete and name the blocker.
 

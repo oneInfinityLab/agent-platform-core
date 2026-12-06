@@ -31,7 +31,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const isCallback = window.location.pathname === "/auth/callback";
     const callbackError = new URLSearchParams(window.location.search).get("error");
     let callback = redirectCallback;
-    if (isCallback && callback === null && !callbackError) { callback = manager.signinRedirectCallback(); redirectCallback = callback; }
+    if (isCallback && callback === null && !callbackError) {
+      callback = manager.signinRedirectCallback();
+      redirectCallback = callback;
+      void callback.finally(() => {
+        if (redirectCallback === callback) redirectCallback = null;
+      });
+    }
     const restore = isCallback && callbackError
       ? Promise.reject(new Error(callbackError))
       : callback !== null ? callback.then((next) => { if (active) setUser(next); return next; })

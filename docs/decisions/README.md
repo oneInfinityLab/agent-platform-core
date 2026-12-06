@@ -12,8 +12,8 @@ ADRs capture consequential choices and their context. Supersede accepted decisio
 | [0006](0006-initial-technology-direction.md) | Initial technology direction | Partially superseded |
 | [0007](0007-upgrade-to-dotnet-10.md) | Upgrade backend to .NET 10 LTS | Accepted |
 | [0008](0008-tool-registry-and-execution-boundary.md) | Define the tool registry and execution boundary | Accepted |
-| [0009](0009-trusted-identity-and-authorization.md) | Trusted identity context and deny-by-default authorization | Accepted |
-| [0010](0010-replaceable-oidc-authentication.md) | Proposed single-issuer OIDC/JWT authentication policy | Proposed |
+| [0009](0009-trusted-identity-and-authorization.md) | Trusted identity context and deny-by-default authorization | Partially superseded by ADR-0010 |
+| [0010](0010-replaceable-oidc-authentication.md) | Replaceable single-issuer OIDC/JWT authentication policy | Accepted |
 
 ## ADR template
 

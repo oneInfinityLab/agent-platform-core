@@ -107,4 +107,17 @@ describe("authenticated API client", () => {
     expect(host.textContent).not.toContain(token); expect(host.textContent).not.toContain("private render detail");
     await act(async () => root.unmount()); host.remove(); log.mockRestore();
   });
+  it("derives operation names from the request path for POST endpoints and keeps auth copy provider-neutral", async () => {
+    const session = auth();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ code: "TOKEN_ISSUER_INVALID" }), { status: 401 })));
+    try {
+      await protectedRequest("/api/tools/invoke", session, { method: "POST", body: { toolId: "catalog.search" } });
+      expect.unreachable("Expected protectedRequest to reject");
+    } catch (error) {
+      const appError = (error as { appError: { operation: string; message: string; action: string } }).appError;
+      expect(appError.operation).toBe("api.tools.invoke");
+      expect(appError.message).not.toContain("Keycloak");
+      expect(appError.action).not.toContain("Keycloak");
+    }
+  });
 });

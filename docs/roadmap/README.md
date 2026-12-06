@@ -1,5 +1,7 @@
 # Roadmap
 
+> **Active execution plan (single source of truth):** See [EXECUTION-PLAN.md](EXECUTION-PLAN.md) for the current Week 1 sprint, 3-track sequencing, and session operating rules.
+
 ## Guiding principle
 Prove generic core locally before introducing enterprise-specific services or an alternate renderer. Each milestone should deliver a runnable, testable increment and update its documentation.
 

@@ -3,6 +3,11 @@
 All notable changes to `agent-platform-core` are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [Unreleased] — 2026-12-07
+- **Added / Synced:**
+  - Synced `AGENTS.md`, `.agents/skills/scout-context`, `.agents/skills/ux-psychology`, and `.agents/evals/benchmark-tasks.md` on `develop` (`4741fc9`) and `main` (`fe886ab`).
+  - Updated [docs/roadmap/EXECUTION-PLAN.md](docs/roadmap/EXECUTION-PLAN.md) marking Sprint Slice 1 CI verification complete and recording green GitHub Actions CI (`47698311026`).
+
 ## [0.2.3] — 2026-12-06 (UX Psychology Web Polish, Verified Demo Guide & Cross-Repo Audit)
 - **Changed:**
   - Applied behavioral UX psychology polish to `web/src/App.tsx` and `web/src/styles.css` (`179a663`): Endowed Progress session readiness bar (`25% → 100%`), smart prompt chips above the composer to eliminate blank-page decision fatigue, and a value-first capability preview on the Sign-In card (`22/22` Web tests + production Vite build passing).

@@ -24,7 +24,7 @@
   - Remove unreachable duplicate `"login_required"` branch in `web/src/errors/appError.ts`.
   - Add focused frontend regression test (`web/` tests: **22/22 passed**; `tsc --noEmit && vite build` succeeded).
 - [x] Add `.github/workflows/ci.yml` running `.NET 10` Release build + tests, `web/` `vitest` + production build, and Pester provisioning tests (`12/12 passed` with `-EnableExit`) on push/PR.
-- [ ] Push Sprint Slice 1 and verify green GitHub Actions CI run on `origin`.
+- [x] Push Sprint Slice 1 and verify green GitHub Actions CI run on `origin`.
 
 ### Sprint Slice 2 (Days 3–4): Real OpenAI + Traceable Receipts + Versioned Prompts
 - [x] Draft ADR-0011 (`docs/decisions/0011-model-provider-receipts-and-prompt-versioning.md`) for structured `IModelProvider` completion results (`ModelCompletionResult`: `Content`, `ProviderName`, `PinnedModelId`, `ResolvedModelVersion`, `PromptTokens`, `CompletionTokens`, `LatencyMs`), immutable versioned prompts, and per-tenant usage guardrails.
@@ -55,6 +55,7 @@
   - `agent-platform-core`: **152/152** API tests passing (0 errors), **0** vulnerable NuGet packages (`AgentPlatform.Api` + `Tests`), `RejectAll` default intact (only `/health` & `/api/health` anonymous), `0` hits on static secret/XSS/HS256/HTTP-metadata scan, zero Track 3 or company data in public repo (`ADR-0004`).
   - `solutions-advisory-copilot` (separate private repo at `v0.1.0-workflow-a`): **5/5** Release API tests passing (0 warnings/errors, incl. relational cross-tenant canary & golden RFP eval), **3/3** Web `vitest` tests + production Vite build passing, **0** vulnerable NuGet packages (`SQLitePCLRaw.lib.e_sqlite3 3.53.3`), `RejectAll` & RS256-only intact.
 - [x] **UX Psychology Polish (`179a663`, 2026-12-06):** Applied behavioral UX principles to `web/src/App.tsx` & `web/src/styles.css` — Endowed Progress session readiness bar (`25% → 100%`), smart prompt chips above the composer to eliminate blank-page decision fatigue, and a value-first capability preview on the Sign-In card (`22/22` Web tests + production Vite build passing; `RejectAll` & OIDC invariants untouched).
+- [x] **Agent Guardrails & Branch Sync (2026-12-07):** Synced `AGENTS.md`, `scout-context`, `ux-psychology`, and eval harness across `develop` (`4741fc9`) and `main` (`fe886ab`), and verified all recent GitHub Actions CI runs on `develop` green (`47698311026`).
 
 ---
 

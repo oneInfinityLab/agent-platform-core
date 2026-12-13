@@ -3,6 +3,12 @@
 All notable changes to `agent-platform-core` are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [0.2.4] — 2026-12-13 (Security Hardening: Prompt-Injection/Tool-Abuse Suite, ADR-0013 & Supply-Chain CI)
+- **Added:**
+  - Adversarial security test suite (`tests/AgentPlatform.Api.Tests/Security/PromptInjectionAndToolAbuseTests.cs`) covering prompt-injection privilege escalation, SQL injection in `catalog.search`, unregistered/traversal tool IDs, oversized/spoofed extra JSON properties, and forged/unapproved MCP execution (**157/157** Release API tests passing, 0 warnings/errors).
+  - [ADR-0013](docs/decisions/0013-reverse-proxy-and-forwarded-headers-policy.md) defining the fail-closed reverse-proxy `ForwardedHeaders` policy (`KnownProxies`/`KnownNetworks`, `ForwardLimit = 1`, HTTPS ingress) while preserving loopback-only defaults.
+  - Gitleaks secret scanning job and CycloneDX SBOM (`sbom-api-cyclonedx`) artifact generation in `.github/workflows/ci.yml`.
+
 ## [Unreleased] — 2026-12-07
 - **Added / Synced:**
   - Synced `AGENTS.md`, `.agents/skills/scout-context`, `.agents/skills/ux-psychology`, and `.agents/evals/benchmark-tasks.md` on `develop` (`4741fc9`) and `main` (`fe886ab`).

@@ -16,6 +16,7 @@ ADRs capture consequential choices and their context. Supersede accepted decisio
 | [0010](0010-replaceable-oidc-authentication.md) | Replaceable single-issuer OIDC/JWT authentication policy | Accepted |
 | [0011](0011-model-provider-receipts-and-prompt-versioning.md) | Model provider receipts, pinned versions, versioned prompts, and tenant usage guardrails | Accepted |
 | [0012](0012-postgresql-persistence-receipts-and-tenant-search.md) | PostgreSQL persistence, durable approvals, inference receipts, and tenant-scoped search | Accepted |
+| [0013](0013-reverse-proxy-and-forwarded-headers-policy.md) | Reverse-proxy hosting and ForwardedHeaders security policy | Accepted |
 
 ## ADR template
 

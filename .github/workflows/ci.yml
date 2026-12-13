@@ -39,6 +39,32 @@ jobs:
       - name: Test API (Release)
         run: dotnet test tests/AgentPlatform.Api.Tests/AgentPlatform.Api.Tests.csproj --configuration Release
 
+      - name: Generate CycloneDX SBOM (API)
+        run: |
+          dotnet tool install --global CycloneDX
+          dotnet CycloneDX src/AgentPlatform.Api/AgentPlatform.Api.csproj -j -o sbom-api
+        shell: bash
+
+      - name: Upload API SBOM Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-api-cyclonedx
+          path: sbom-api/bom.json
+          retention-days: 14
+
+  secret-scan:
+    name: Secret Scan (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   web:
     name: Web (React + TypeScript + Vite)
     runs-on: ubuntu-latest

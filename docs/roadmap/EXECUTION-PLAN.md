@@ -56,6 +56,7 @@
   - `solutions-advisory-copilot` (separate private repo at `v0.1.0-workflow-a`): **5/5** Release API tests passing (0 warnings/errors, incl. relational cross-tenant canary & golden RFP eval), **3/3** Web `vitest` tests + production Vite build passing, **0** vulnerable NuGet packages (`SQLitePCLRaw.lib.e_sqlite3 3.53.3`), `RejectAll` & RS256-only intact.
 - [x] **UX Psychology Polish (`179a663`, 2026-12-06):** Applied behavioral UX principles to `web/src/App.tsx` & `web/src/styles.css` — Endowed Progress session readiness bar (`25% → 100%`), smart prompt chips above the composer to eliminate blank-page decision fatigue, and a value-first capability preview on the Sign-In card (`22/22` Web tests + production Vite build passing; `RejectAll` & OIDC invariants untouched).
 - [x] **Agent Guardrails & Branch Sync (2026-12-07):** Synced `AGENTS.md`, `scout-context`, `ux-psychology`, and eval harness across `develop` (`4741fc9`) and `main` (`fe886ab`), and verified all recent GitHub Actions CI runs on `develop` green (`47698311026`).
+- [x] **Security Hardening & Supply-Chain CI (`v0.2.4`, 2026-12-13):** Added adversarial [PromptInjectionAndToolAbuseTests.cs](../../tests/AgentPlatform.Api.Tests/Security/PromptInjectionAndToolAbuseTests.cs) (**157/157** Release API tests passing, 0 warnings/errors), authored [ADR-0013](../decisions/0013-reverse-proxy-and-forwarded-headers-policy.md) for reverse-proxy `ForwardedHeaders` policy, and added Gitleaks secret scanning + CycloneDX SBOM artifact generation to `.github/workflows/ci.yml`.
 
 ---
 
